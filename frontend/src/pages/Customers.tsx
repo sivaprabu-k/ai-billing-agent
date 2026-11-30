@@ -1,61 +1,17 @@
-import { useState } from "react";
-import CustomerStats from "../components/dashboard/CustomerStats";
+import { useEffect, useState } from "react";
 import CustomerToolbar from "../components/dashboard/CustomerToolbar";
 import CustomerTable from "../components/dashboard/CustomerTable";
 import AddCustomerModal from "../components/dashboard/AddCustomerModal";
-
+import {
+  getCustomers,
+  createCustomer,
+  updateCustomer,
+  deactivateCustomer,
+} from "../services/customerService";
 import type { Customer } from "../types/customer";
 
-const initialCustomers: Customer[] = [
-  {
-    id: "CUS-1001",
-    name: "John Smith",
-    email: "john@example.com",
-    plan: "Professional",
-    joined: "Jan 12, 2026",
-    spent: "$1,250.00",
-    status: "Active",
-  },
-  {
-    id: "CUS-1002",
-    name: "Sarah Johnson",
-    email: "sarah@example.com",
-    plan: "Basic",
-    joined: "Feb 05, 2026",
-    spent: "$450.00",
-    status: "Active",
-  },
-  {
-    id: "CUS-1003",
-    name: "Michael Brown",
-    email: "michael@example.com",
-    plan: "Enterprise",
-    joined: "Mar 18, 2026",
-    spent: "$3,200.00",
-    status: "Active",
-  },
-  {
-    id: "CUS-1004",
-    name: "Emily Davis",
-    email: "emily@example.com",
-    plan: "Professional",
-    joined: "Apr 22, 2026",
-    spent: "$980.00",
-    status: "Inactive",
-  },
-  {
-    id: "CUS-1005",
-    name: "David Wilson",
-    email: "david@example.com",
-    plan: "Basic",
-    joined: "May 10, 2026",
-    spent: "$320.00",
-    status: "Active",
-  },
-];
-
 function Customers() {
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const [customers, setCustomers] = useState<Customer[]>([]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -66,6 +22,53 @@ function Customers() {
   );
 
   const [formError, setFormError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchCustomers = async () => {
+      try {
+        setIsLoading(true);
+        setPageError("");
+
+        const response = await getCustomers({
+          page: 1,
+          limit: 100,
+          search: searchTerm.trim() || undefined,
+          status:
+            statusFilter === "All"
+              ? undefined
+              : (statusFilter as "Active" | "Inactive"),
+        });
+
+        if (isActive) {
+          setCustomers(response.items);
+        }
+      } catch (error: unknown) {
+        if (isActive) {
+          console.error("Failed to fetch customers:", error);
+          setPageError(
+            "Unable to load customers. Please check your backend connection and try again.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      void fetchCustomers();
+    }, 300);
+
+    return () => {
+      isActive = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [searchTerm, statusFilter]);
 
   const handleOpenAddModal = () => {
     setSelectedCustomer(null);
@@ -85,93 +88,74 @@ function Customers() {
     setFormError("");
   };
 
-  const handleDeleteCustomer = (customerId: string) => {
-    setCustomers((prev) =>
-      prev.filter((customer) => customer.id !== customerId),
-    );
-  };
+  const handleDeleteCustomer = async (customerId: number) => {
+    try {
+      setPageError("");
 
-  const handleAddCustomer = (customerData: {
-    name: string;
-    email: string;
-    plan: string;
-  }) => {
-    const emailExists = customers.some(
-      (customer) =>
-        customer.email.toLowerCase() === customerData.email.toLowerCase(),
-    );
+      await deactivateCustomer(customerId);
 
-    if (emailExists) {
-      setFormError("A customer with this email already exists.");
-      return;
+      setCustomers((prev) =>
+        prev.filter((customer) => customer.id !== customerId),
+      );
+    } catch (error: unknown) {
+      console.error("Failed to deactivate customer:", error);
+      setPageError("Unable to deactivate customer. Please try again.");
     }
-
-    const highestId = customers.reduce((max, customer) => {
-      const numericId = Number(customer.id.replace("CUS-", ""));
-      return Math.max(max, numericId);
-    }, 1000);
-
-    const newCustomer: Customer = {
-      id: `CUS-${highestId + 1}`,
-      name: customerData.name,
-      email: customerData.email,
-      plan: customerData.plan,
-      joined: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-      }),
-      spent: "$0.00",
-      status: "Active",
-    };
-
-    setCustomers((prev) => [...prev, newCustomer]);
-    handleCloseModal();
   };
 
-  const handleUpdateCustomer = (customerData: {
+  const handleCustomerSubmit = async (customerData: {
     name: string;
     email: string;
     plan: string;
   }) => {
-    if (!selectedCustomer) return;
+    try {
+      setFormError("");
 
-    const emailExists = customers.some(
-      (customer) =>
-        customer.id !== selectedCustomer.id &&
-        customer.email.toLowerCase() === customerData.email.toLowerCase(),
-    );
+      if (selectedCustomer) {
+        await updateCustomer(selectedCustomer.id, customerData);
+      } else {
+        await createCustomer(customerData);
+      }
 
-    if (emailExists) {
-      setFormError("Another customer is already using this email.");
-      return;
-    }
+      handleCloseModal();
 
-    setCustomers((prev) =>
-      prev.map((customer) =>
-        customer.id === selectedCustomer.id
-          ? {
-              ...customer,
-              name: customerData.name,
-              email: customerData.email,
-              plan: customerData.plan,
-            }
-          : customer,
-      ),
-    );
+      // Reload customers after creating or updating.
+      const response = await getCustomers({
+        page: 1,
+        limit: 100,
+        search: searchTerm.trim() || undefined,
+        status:
+          statusFilter === "All"
+            ? undefined
+            : (statusFilter as "Active" | "Inactive"),
+      });
 
-    handleCloseModal();
-  };
+      setCustomers(response.items);
+    } catch (error: unknown) {
+      console.error("Failed to save customer:", error);
 
-  const handleCustomerSubmit = (customerData: {
-    name: string;
-    email: string;
-    plan: string;
-  }) => {
-    if (selectedCustomer) {
-      handleUpdateCustomer(customerData);
-    } else {
-      handleAddCustomer(customerData);
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error
+      ) {
+        const apiError = error as {
+          response?: {
+            data?: {
+              message?: string;
+              detail?: string;
+            };
+          };
+        };
+
+        setFormError(
+          apiError.response?.data?.message ||
+            apiError.response?.data?.detail ||
+            "Unable to save customer. Please try again.",
+        );
+      } else {
+        setFormError("Unable to save customer. Please try again.");
+      }
     }
   };
 
@@ -194,8 +178,6 @@ function Customers() {
         </button>
       </div>
 
-      <CustomerStats />
-
       <CustomerToolbar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -203,13 +185,25 @@ function Customers() {
         onStatusChange={setStatusFilter}
       />
 
-      <CustomerTable
-        customers={customers}
-        searchTerm={searchTerm}
-        statusFilter={statusFilter}
-        onEditCustomer={handleEditCustomer}
-        onDeleteCustomer={handleDeleteCustomer}
-      />
+      {pageError && (
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+          {pageError}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="rounded-xl border border-white/10 bg-[#110D1D] px-6 py-12 text-center">
+          <p className="text-sm text-gray-400">Loading customers...</p>
+        </div>
+      ) : (
+        <CustomerTable
+          customers={customers}
+          searchTerm=""
+          statusFilter="All"
+          onEditCustomer={handleEditCustomer}
+          onDeleteCustomer={handleDeleteCustomer}
+        />
+      )}
 
       {isModalOpen && (
         <AddCustomerModal

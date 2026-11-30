@@ -16,7 +16,7 @@ interface CustomerTableProps {
   searchTerm: string;
   statusFilter: string;
   onEditCustomer: (customer: Customer) => void;
-  onDeleteCustomer: (customerId: string) => void;
+  onDeleteCustomer: (customerId: number) => void;
 }
 
 function CustomerTable({
@@ -26,9 +26,11 @@ function CustomerTable({
   onEditCustomer,
   onDeleteCustomer,
 }: CustomerTableProps) {
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
   const [selectedCustomer, setSelectedCustomer] =
     useState<Customer | null>(null);
+
   const [customerToDelete, setCustomerToDelete] =
     useState<Customer | null>(null);
 
@@ -41,7 +43,7 @@ function CustomerTable({
     const matchesSearch =
       customer.name.toLowerCase().includes(search) ||
       customer.email.toLowerCase().includes(search) ||
-      customer.id.toLowerCase().includes(search);
+      customer.customer_code.toLowerCase().includes(search);
 
     const matchesStatus =
       statusFilter === "All" || customer.status === statusFilter;
@@ -86,6 +88,21 @@ function CustomerTable({
     setCurrentPage((prev) => Math.min(prev + 1, totalPages));
   };
 
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const formatCurrency = (amount: string | number) => {
+    return Number(amount).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+    });
+  };
+
   return (
     <>
       <div className="overflow-hidden rounded-xl border border-white/10 bg-[#15151f]">
@@ -122,7 +139,7 @@ function CustomerTable({
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-400">
-                      {customer.id}
+                      {customer.customer_code}
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-300">
@@ -130,11 +147,11 @@ function CustomerTable({
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-400">
-                      {customer.joined}
+                      {formatDate(customer.created_at)}
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-300">
-                      {customer.spent}
+                      {formatCurrency(customer.total_spent)}
                     </td>
 
                     <td className="px-6 py-4">
@@ -155,7 +172,7 @@ function CustomerTable({
                           type="button"
                           onClick={() =>
                             setOpenMenuId(
-                              openMenuId === customer.id ? null : customer.id,
+                              openMenuId === customer.id ? null : customer.id
                             )
                           }
                           className="rounded-lg p-2 text-gray-400 transition hover:bg-white/10 hover:text-white"
@@ -223,9 +240,7 @@ function CustomerTable({
 
         <div className="flex flex-col gap-4 border-t border-white/10 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-gray-400">
-              Rows per page
-            </span>
+            <span className="text-sm text-gray-400">Rows per page</span>
 
             <select
               value={itemsPerPage}
@@ -245,7 +260,7 @@ function CustomerTable({
                 ? "Showing 0 customers"
                 : `Showing ${startIndex + 1}-${Math.min(
                     endIndex,
-                    totalCustomers,
+                    totalCustomers
                   )} of ${totalCustomers} customers`}
             </span>
           </div>
@@ -317,7 +332,9 @@ function CustomerTable({
               <div className="grid grid-cols-2 gap-5">
                 <div>
                   <p className="text-sm text-gray-400">Customer ID</p>
-                  <p className="mt-1 text-white">{selectedCustomer.id}</p>
+                  <p className="mt-1 text-white">
+                    {selectedCustomer.customer_code}
+                  </p>
                 </div>
 
                 <div>
@@ -327,12 +344,16 @@ function CustomerTable({
 
                 <div>
                   <p className="text-sm text-gray-400">Joined Date</p>
-                  <p className="mt-1 text-white">{selectedCustomer.joined}</p>
+                  <p className="mt-1 text-white">
+                    {formatDate(selectedCustomer.created_at)}
+                  </p>
                 </div>
 
                 <div>
                   <p className="text-sm text-gray-400">Total Spent</p>
-                  <p className="mt-1 text-white">{selectedCustomer.spent}</p>
+                  <p className="mt-1 text-white">
+                    {formatCurrency(selectedCustomer.total_spent)}
+                  </p>
                 </div>
               </div>
 
@@ -398,7 +419,7 @@ function CustomerTable({
                 {customerToDelete.name}
               </p>
               <p className="mt-1 text-sm text-zinc-400">
-                {customerToDelete.id}
+                {customerToDelete.customer_code}
               </p>
               <p className="mt-1 text-sm text-zinc-500">
                 {customerToDelete.email}

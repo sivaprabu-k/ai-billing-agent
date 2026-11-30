@@ -2,9 +2,17 @@ import { useState } from "react";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
+import Login from "./pages/Login";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
-function App() {
+function AppContent() {
+  const { isAuthenticated } = useAuth();
+
   const [activePage, setActivePage] = useState("Dashboard");
+
+  if (!isAuthenticated) {
+    return <Login />;
+  }
 
   return (
     <DashboardLayout
@@ -16,16 +24,25 @@ function App() {
       ) : activePage === "Customers" ? (
         <Customers />
       ) : (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <h2 className="text-2xl font-bold text-white">
+        <div className="rounded-xl border border-white/10 bg-[#110D1D] p-8 text-center">
+          <h2 className="text-xl font-semibold text-white">
             {activePage}
           </h2>
-          <p className="mt-2 text-sm text-zinc-500">
+
+          <p className="mt-2 text-sm text-gray-400">
             This module is coming soon.
           </p>
         </div>
       )}
     </DashboardLayout>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 
