@@ -2,6 +2,7 @@ import { useState } from "react";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
+import Invoices from "./pages/Invoices";
 import Login from "./pages/Login";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
@@ -23,6 +24,8 @@ function AppContent() {
         <Dashboard />
       ) : activePage === "Customers" ? (
         <Customers />
+      ) : activePage === "Invoices" ? (
+        <Invoices />
       ) : (
         <div className="rounded-xl border border-white/10 bg-[#110D1D] p-8 text-center">
           <h2 className="text-xl font-semibold text-white">

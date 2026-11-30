@@ -526,3 +526,361 @@ def test_cannot_delete_issued_invoice(
     )
 
     assert get_response.status_code == 200
+
+
+@pytest.mark.parametrize("role", ["admin", "billing"])
+def test_add_invoice_item_success(client, authenticated_users, role):
+    headers = authenticated_users[role]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/items",
+        json={
+            "description": "Additional Service",
+            "quantity": "2.00",
+            "unit_price": "500.00",
+            "tax_rate": "18.00",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+
+    data = response.json()["data"]
+
+    assert len(data["items"]) == 3
+    assert data["subtotal"] == "3500.00"
+    assert data["tax_amount"] == "630.00"
+    assert data["total_amount"] == "4130.00"
+
+    added_item = next(
+        item for item in data["items"]
+        if item["description"] == "Additional Service"
+    )
+
+    assert added_item["line_subtotal"] == "1000.00"
+    assert added_item["tax_amount"] == "180.00"
+    assert added_item["line_total"] == "1180.00"
+
+def test_support_staff_cannot_add_invoice_item(
+    client,
+    authenticated_users,
+):
+    admin_headers = authenticated_users["admin"]["headers"]
+    support_headers = authenticated_users["support"]["headers"]
+
+    invoice = create_test_invoice(client, admin_headers)
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/items",
+        json={
+            "description": "Additional Service",
+            "quantity": "1.00",
+            "unit_price": "500.00",
+            "tax_rate": "18.00",
+        },
+        headers=support_headers,
+    )
+
+    assert response.status_code == 403
+
+def test_cannot_add_item_to_issued_invoice(
+    client,
+    authenticated_users,
+    db_session,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    db_invoice = db_session.query(Invoice).filter(
+        Invoice.id == invoice["id"]
+    ).first()
+
+    db_invoice.status = "Issued"
+    db_session.flush()
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/items",
+        json={
+            "description": "Additional Service",
+            "quantity": "1.00",
+            "unit_price": "500.00",
+            "tax_rate": "18.00",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+def test_add_item_to_nonexistent_invoice(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    response = client.post(
+        "/api/v1/invoices/99999/items",
+        json={
+            "description": "Additional Service",
+            "quantity": "1.00",
+            "unit_price": "500.00",
+            "tax_rate": "18.00",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+@pytest.mark.parametrize("role", ["admin", "billing"])
+def test_delete_invoice_item_success(client, authenticated_users, role):
+    headers = authenticated_users[role]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+    item_id = invoice["items"][0]["id"]
+
+    response = client.delete(
+        f"/api/v1/invoices/{invoice['id']}/items/{item_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()["data"]
+
+    assert len(data["items"]) == 1
+    assert data["subtotal"] == "500.00"
+    assert data["tax_amount"] == "90.00"
+    assert data["total_amount"] == "590.00"
+
+    assert all(
+        item["id"] != item_id
+        for item in data["items"]
+    )
+
+def test_support_staff_cannot_delete_invoice_item(
+    client,
+    authenticated_users,
+):
+    admin_headers = authenticated_users["admin"]["headers"]
+    support_headers = authenticated_users["support"]["headers"]
+
+    invoice = create_test_invoice(client, admin_headers)
+    item_id = invoice["items"][0]["id"]
+
+    response = client.delete(
+        f"/api/v1/invoices/{invoice['id']}/items/{item_id}",
+        headers=support_headers,
+    )
+
+    assert response.status_code == 403
+
+def test_cannot_delete_item_from_issued_invoice(
+    client,
+    authenticated_users,
+    db_session,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+    item_id = invoice["items"][0]["id"]
+
+    db_invoice = db_session.query(Invoice).filter(
+        Invoice.id == invoice["id"]
+    ).first()
+
+    db_invoice.status = "Issued"
+    db_session.flush()
+
+    response = client.delete(
+        f"/api/v1/invoices/{invoice['id']}/items/{item_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+def test_cannot_delete_last_invoice_item(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(
+        client,
+        headers,
+        items=[
+            {
+                "description": "Single Service",
+                "quantity": "1.00",
+                "unit_price": "1000.00",
+                "tax_rate": "18.00",
+            }
+        ],
+    )
+
+    item_id = invoice["items"][0]["id"]
+
+    response = client.delete(
+        f"/api/v1/invoices/{invoice['id']}/items/{item_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == (
+        "An invoice must contain at least one item"
+    )
+
+def test_delete_item_from_nonexistent_invoice(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    response = client.delete(
+        "/api/v1/invoices/99999/items/1",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+def test_delete_nonexistent_invoice_item(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    response = client.delete(
+        f"/api/v1/invoices/{invoice['id']}/items/99999",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize("role", ["admin", "billing"])
+def test_issue_invoice_success(client, authenticated_users, role):
+    headers = authenticated_users[role]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()["data"]
+
+    assert data["id"] == invoice["id"]
+    assert data["status"] == "Issued"
+
+    # Verify the updated status through the GET endpoint.
+    get_response = client.get(
+        f"/api/v1/invoices/{invoice['id']}",
+        headers=headers,
+    )
+
+    assert get_response.status_code == 200
+    assert get_response.json()["data"]["status"] == "Issued"
+
+
+def test_support_staff_cannot_issue_invoice(
+    client,
+    authenticated_users,
+):
+    admin_headers = authenticated_users["admin"]["headers"]
+    support_headers = authenticated_users["support"]["headers"]
+
+    invoice = create_test_invoice(client, admin_headers)
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=support_headers,
+    )
+
+    assert response.status_code == 403
+
+
+def test_cannot_issue_already_issued_invoice(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    first_response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=headers,
+    )
+
+    assert first_response.status_code == 200
+
+    second_response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=headers,
+    )
+
+    assert second_response.status_code == 400
+
+
+def test_cannot_issue_paid_invoice(
+    client,
+    authenticated_users,
+    db_session,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    db_invoice = db_session.query(Invoice).filter(
+        Invoice.id == invoice["id"]
+    ).first()
+
+    db_invoice.status = "Paid"
+    db_session.flush()
+
+    response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+
+def test_issue_invoice_not_found(client, authenticated_users):
+    headers = authenticated_users["admin"]["headers"]
+
+    response = client.post(
+        "/api/v1/invoices/99999/issue",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+def test_issued_invoice_cannot_be_updated(
+    client,
+    authenticated_users,
+):
+    headers = authenticated_users["admin"]["headers"]
+
+    invoice = create_test_invoice(client, headers)
+
+    issue_response = client.post(
+        f"/api/v1/invoices/{invoice['id']}/issue",
+        headers=headers,
+    )
+
+    assert issue_response.status_code == 200
+
+    update_response = client.patch(
+        f"/api/v1/invoices/{invoice['id']}",
+        json={"notes": "Attempted update"},
+        headers=headers,
+    )
+
+    assert update_response.status_code == 400

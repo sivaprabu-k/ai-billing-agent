@@ -10,6 +10,7 @@ from uuid import uuid4
 from app.schemas import(
     InvoiceCreate,
     InvoiceUpdate,
+    InvoiceItemCreate,
     InvoiceItemUpdate
 ) 
 from app.utils.query_helpers import (
@@ -74,6 +75,24 @@ def calculate_invoice_totals(
         "tax_amount": round_money(tax_amount),
         "total_amount": round_money(total_amount),
     }
+
+def recalculate_invoice_totals(invoice: Invoice) -> None:
+    """Recalculate invoice totals using its current items."""
+
+    item_calculations = [
+        {
+            "line_subtotal": item.line_subtotal,
+            "tax_amount": item.tax_amount,
+            "line_total": item.line_total,
+        }
+        for item in invoice.items
+    ]
+
+    totals = calculate_invoice_totals(item_calculations)
+
+    invoice.subtotal = totals["subtotal"]
+    invoice.tax_amount = totals["tax_amount"]
+    invoice.total_amount = totals["total_amount"]
 
 
 def create_invoice(
@@ -381,6 +400,116 @@ def update_invoice_item(
         ) from exc
 
 
+def add_invoice_item(
+    db: Session,
+    invoice_id: int,
+    item_data: InvoiceItemCreate,
+) -> Invoice:
+
+    try:
+        invoice = (
+            db.query(Invoice)
+            .options(selectinload(Invoice.items))
+            .filter(Invoice.id == invoice_id)
+            .first()
+        )
+
+        if not invoice:
+            raise ValueError("Invoice not found")
+
+        if invoice.status != "Draft":
+            raise ValueError("Only Draft invoices can be updated")
+
+        calculations = calculate_invoice_item(
+            quantity=item_data.quantity,
+            unit_price=item_data.unit_price,
+            tax_rate=item_data.tax_rate,
+        )
+
+        new_item = InvoiceItem(
+            description=item_data.description,
+            quantity=item_data.quantity,
+            unit_price=item_data.unit_price,
+            tax_rate=item_data.tax_rate,
+            **calculations,
+        )
+
+        invoice.items.append(new_item)
+
+        recalculate_invoice_totals(invoice)
+
+        db.commit()
+        db.refresh(invoice)
+
+        return invoice
+
+    except ValueError:
+        db.rollback()
+        raise
+
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise RuntimeError(
+            "Failed to add invoice item"
+        ) from exc
+
+
+def delete_invoice_item(
+    db: Session,
+    invoice_id: int,
+    item_id: int,
+) -> Invoice:
+
+    try:
+        invoice = (
+            db.query(Invoice)
+            .options(selectinload(Invoice.items))
+            .filter(Invoice.id == invoice_id)
+            .first()
+        )
+
+        if not invoice:
+            raise ValueError("Invoice not found")
+
+        if invoice.status != "Draft":
+            raise ValueError("Only Draft invoices can be updated")
+
+        invoice_item = next(
+            (
+                item for item in invoice.items
+                if item.id == item_id
+            ),
+            None,
+        )
+
+        if not invoice_item:
+            raise ValueError("Invoice item not found")
+
+        if len(invoice.items) <= 1:
+            raise ValueError(
+                "An invoice must contain at least one item"
+            )
+
+        invoice.items.remove(invoice_item)
+
+        recalculate_invoice_totals(invoice)
+
+        db.commit()
+        db.refresh(invoice)
+
+        return invoice
+
+    except ValueError:
+        db.rollback()
+        raise
+
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise RuntimeError(
+            "Failed to delete invoice item"
+        ) from exc
+
+
 def delete_invoice(
     db: Session,
     invoice_id: int,
@@ -413,3 +542,42 @@ def delete_invoice(
     except SQLAlchemyError as exc:
         db.rollback()
         raise RuntimeError("Invoice deletion failed") from exc
+
+
+def issue_invoice(
+    db: Session,
+    invoice_id: int,
+) -> Invoice:
+
+    try:
+        invoice = (
+            db.query(Invoice)
+            .filter(Invoice.id == invoice_id)
+            .with_for_update()
+            .first()
+        )
+
+        if not invoice:
+            raise ValueError("Invoice not found")
+
+        if invoice.status != "Draft":
+            raise ValueError(
+                "Only Draft invoices can be issued"
+            )
+
+        invoice.status = "Issued"
+
+        db.commit()
+        db.refresh(invoice)
+
+        return invoice
+
+    except ValueError:
+        db.rollback()
+        raise
+
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise RuntimeError(
+            "Invoice issuance failed"
+        ) from exc

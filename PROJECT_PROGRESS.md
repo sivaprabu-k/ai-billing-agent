@@ -3,7 +3,6 @@
 
 **Project Status:** In Development
 
-**Current Development Branch:** `test/test-user-customer`
 
 ---
 
@@ -21,12 +20,13 @@ The initial release is designed as a single-company application with internal us
 
 | Layer | Technology | Status |
 |---|---|---|
-| Frontend | React + TypeScript | Initialized |
+| Frontend | React + TypeScript | Implemented |
 | Build Tool | Vite | Configured |
 | Styling | Tailwind CSS v4 | Configured |
 | Icons | Lucide React | Installed |
 | Charts | Recharts | Installed |
 | Routing | React Router | Installed |
+| HTTP Client | Axios | Integrated |
 | Backend | FastAPI | Configured |
 | Database | PostgreSQL 17 | Connected |
 | ORM | SQLAlchemy | Configured |
@@ -85,22 +85,19 @@ The initial release is designed as a single-company application with internal us
 - [x] Admin role.
 - [x] Billing Staff role.
 - [x] Support Staff role.
-- [x] Role schemas.
-- [x] Role service.
+- [x] Role schemas and services.
 - [x] Role-based authorization dependency.
 - [x] Admin-only internal user creation.
-- [x] Admin-only user listing.
-- [x] Admin-only individual user retrieval.
+- [x] Admin-only user listing and retrieval.
 - [x] Admin user update and role assignment.
 - [x] Admin user deactivation.
 - [x] Self-account deactivation.
 - [x] Protection against deactivating the last active Admin.
 - [x] Disabled public self-registration.
-- [x] Swagger authorization testing for all three roles.
+- [x] Role-based authorization testing.
 
 **Customer Management**
-- [x] Customer model.
-- [x] Customer database migration.
+- [x] Customer model and database migration.
 - [x] Customer schemas.
 - [x] Customer service layer.
 - [x] Customer creation API.
@@ -110,7 +107,31 @@ The initial release is designed as a single-company application with internal us
 - [x] Customer update API.
 - [x] Customer deactivation API (soft deletion).
 - [x] Customer endpoint RBAC integration.
-- [x] Swagger testing for all three roles.
+- [x] Customer API testing for all three roles.
+
+**Invoice Management**
+- [x] Invoice model and database migration.
+- [x] Invoice item model and database relationship.
+- [x] Invoice schemas.
+- [x] Invoice service layer.
+- [x] Invoice creation API.
+- [x] Invoice listing API with pagination.
+- [x] Invoice search and status filtering.
+- [x] Invoice retrieval API.
+- [x] Invoice update API.
+- [x] Invoice item creation.
+- [x] Invoice item update.
+- [x] Invoice item deletion.
+- [x] Automatic subtotal and tax calculations.
+- [x] Decimal-based financial calculations and rounding.
+- [x] Draft invoice validation.
+- [x] Invoice deletion (Admin-only, Draft invoices only).
+- [x] Invoice issuance API.
+- [x] Invoice status transition from Draft to Issued.
+- [x] Database row locking during invoice issuance.
+- [x] Protection against modifying issued invoices.
+- [x] Invoice endpoint RBAC integration.
+- [x] Invoice API testing.
 
 ### Backend Testing
 
@@ -118,65 +139,14 @@ The initial release is designed as a single-company application with internal us
 - [x] Pytest configuration and setup.
 - [x] Pytest-Cov integration.
 - [x] HTTPX integration for API testing.
-- [x] Separate PostgreSQL test database (`ai_billing_test_db`).
+- [x] Separate PostgreSQL test database.
 - [x] Test database setup and teardown.
 - [x] Database session fixtures.
 - [x] FastAPI dependency overrides for testing.
 - [x] Test users and role fixtures.
 - [x] Authentication fixtures for Admin, Billing Staff, and Support Staff.
 
-**Test Cases Implemented**
-
-**1. Application Setup — 3 Tests**
-- [x] Database connection.
-- [x] Root endpoint.
-- [x] Health endpoint.
-
-**2. Authentication — 12 Tests**
-- [x] Successful login.
-- [x] Login with invalid password.
-- [x] Successful refresh token.
-- [x] Refresh with invalid token.
-- [x] Refresh token after logout.
-- [x] Logout revokes access token.
-- [x] Logout without authentication.
-- [x] Successful password change.
-- [x] Password change with incorrect current password.
-- [x] Password change to the same password.
-- [x] Login with inactive user.
-- [x] Refresh token with expired session.
-
-**3. User Management and RBAC — 9 Tests**
-- [x] Admin creates internal user.
-- [x] Admin retrieves all users.
-- [x] Admin retrieves user by ID.
-- [x] Admin updates user.
-- [x] Admin deactivates user.
-- [x] Billing Staff cannot list users.
-- [x] Support Staff cannot create users.
-- [x] Unauthenticated user cannot list users.
-- [x] Duplicate email creation is rejected.
-
-**4. Customer Management — 20 Tests**
-- [x] Admin creates customer.
-- [x] Billing Staff creates customer.
-- [x] Support Staff cannot create customer.
-- [x] Duplicate customer email is rejected.
-- [x] All three roles can list customers.
-- [x] All three roles can retrieve customer details.
-- [x] Nonexistent customer retrieval.
-- [x] Admin updates customer.
-- [x] Billing Staff updates customer.
-- [x] Support Staff cannot update customer.
-- [x] Admin deactivates customer.
-- [x] Deactivated customer status is verified.
-- [x] Billing Staff cannot deactivate customer.
-- [x] Support Staff cannot deactivate customer.
-- [x] Customer search.
-- [x] Customer status filtering.
-- [x] Customer pagination.
-
-**Test Results**
+**Test Modules**
 
 | Module | Test Cases | Result |
 |---|---:|---|
@@ -184,20 +154,22 @@ The initial release is designed as a single-company application with internal us
 | Authentication | 12 | Passed |
 | User Management & RBAC | 9 | Passed |
 | Customer Management | 20 | Passed |
-| **Total** | **44** | **44 Passed** |
+| Invoice Management | 49 | Passed |
+| **Total** | **93** | **93 Passed** |
 
-**Code Coverage**
-
-| Module | Coverage |
-|---|---:|
-| API Dependencies (RBAC) | 85% |
-| Authentication Endpoints | 79% |
-| Authentication Service | 78% |
-| Customer Endpoints | 72% |
-| Customer Service | 66% |
-| User Endpoints | 57% |
-| User Service | 42% |
-| **Overall Backend Coverage** | **72%** |
+**Important Test Scenarios**
+- [x] Authentication and token lifecycle.
+- [x] User management and role assignment.
+- [x] Customer CRUD operations and permissions.
+- [x] Customer search, filtering, and pagination.
+- [x] Invoice CRUD operations.
+- [x] Invoice item management.
+- [x] Invoice financial calculations.
+- [x] Invoice status validation.
+- [x] Invoice issuance permissions.
+- [x] Issued invoice modification protection.
+- [x] Issued invoice deletion protection.
+- [x] Unauthorized access validation.
 
 **Full Test Suite Command:**
 
@@ -205,9 +177,9 @@ The initial release is designed as a single-company application with internal us
 python -m pytest --cov=app --cov-report=term-missing
 ```
 
-**Latest Result:** 44 passed in 17.81 seconds.
+**Latest Result:** 93 tests passed.
 
-Note: Testing is currently completed for the existing setup, authentication, user, RBAC, and customer modules. Additional testing will be required as new modules are developed.
+Note: The latest confirmed test count is 93. Coverage should be updated after generating a fresh coverage report.
 
 ### Frontend
 
@@ -219,23 +191,52 @@ Note: Testing is currently completed for the existing setup, authentication, use
 - [x] Lucide React installation.
 - [x] Recharts installation.
 - [x] React Router installation.
-- [x] Initial frontend application setup.
+- [x] Axios API client configuration.
 - [x] Dark dashboard theme configuration.
+- [x] Authentication context and session management.
+- [x] API authorization using JWT access tokens.
 
-**Dashboard and Customer UI**
-- [x] Dashboard UI foundation.
+**Authentication UI**
+- [x] Login page.
+- [x] Login API integration.
+- [x] Logout functionality.
+- [x] Authenticated user state management.
+- [x] Role information available to frontend components.
+
+**Customer Management UI**
 - [x] Customer management page.
 - [x] Customer statistics cards.
 - [x] Customer search and status filtering.
 - [x] Customer table.
 - [x] Add Customer modal.
-- [x] Customer UI build verification.
+- [x] Customer API integration.
+- [x] Customer creation and update.
+- [x] Customer deactivation.
+- [x] Customer role-based UI permissions.
+
+**Invoice Management UI**
+- [x] Invoice management page.
+- [x] Invoice statistics cards.
+- [x] Invoice search and status filtering.
+- [x] Invoice table.
+- [x] Invoice creation interface.
+- [x] Invoice editing interface.
+- [x] Invoice details view.
+- [x] Invoice API integration.
+- [x] Invoice item management.
+- [x] Invoice deletion.
+- [x] Role-based invoice actions.
+- [x] Issue Invoice action.
+- [x] Issue confirmation dialog.
+- [x] Invoice status update after issuance.
+- [x] Hide editing and deletion actions for issued invoices.
+- [x] Frontend production build verification.
 
 ---
 
-## 4. Current Development Phase
+## 4. Development Phases
 
-### Phase 1: Complete Frontend UI
+### Phase 1: Frontend Foundation and Dashboard
 
 **Branch:** `feature/frontend-dashboard-ui`
 
@@ -250,27 +251,16 @@ Tasks:
 - [x] Create dashboard UI foundation.
 - [x] Build customer management page.
 - [x] Implement customer search and status filtering.
+- [x] Build invoice management page.
 - [ ] Complete sidebar navigation.
 - [ ] Complete dashboard header.
 - [ ] Build dashboard KPI cards.
 - [ ] Build revenue analytics chart.
 - [ ] Build recent activity section.
 - [ ] Build recent charges table.
-- [ ] Build login page.
-- [ ] Build customer details and editing interfaces.
-- [ ] Build subscription management pages.
-- [ ] Build charges pages.
-- [ ] Build invoice pages.
-- [ ] Build AI billing assistant.
-- [ ] Build dispute resolution interface.
-- [ ] Build approval dashboard.
-- [ ] Build audit log page.
-- [ ] Build settings page.
 - [ ] Complete responsive UI.
 
 ### Phase 1.5: Backend Testing and Validation
-
-**Branch:** `test/test-user-customer`
 
 - [x] Configure isolated test database.
 - [x] Configure pytest and coverage.
@@ -279,32 +269,47 @@ Tasks:
 - [x] Test user management.
 - [x] Test RBAC permissions.
 - [x] Test customer management.
+- [x] Test invoice management.
+- [x] Test invoice issuance.
 - [x] Execute complete backend test suite.
-- [x] Achieve 44 passing tests.
-- [x] Generate coverage report.
-- [x] Verify 72% overall backend coverage.
-- [ ] Commit and merge testing changes into `dev`.
-
----
-
-## 5. Upcoming Backend Development
+- [x] Achieve 93 passing tests.
+- [ ] Refresh and document overall backend coverage.
+- [ ] Commit and merge any remaining testing changes.
 
 ### Phase 2: Core Billing Module
 
-- [ ] Invoice model.
-- [ ] Invoice schemas.
-- [ ] Invoice service layer.
-- [ ] Invoice API endpoints.
-- [ ] Invoice item management.
-- [ ] Billing calculation tools.
-- [ ] Invoice status management.
-- [ ] Payment model and schemas.
-- [ ] Payment processing services.
+**Invoice Management**
+- [x] Invoice model, schemas, services, and endpoints.
+- [x] Invoice item management.
+- [x] Billing calculations.
+- [x] Invoice status management.
+- [x] Issue Invoice workflow.
+- [x] Invoice frontend integration.
+
+**Payment Management — Upcoming**
+- [ ] Payment model.
+- [ ] Payment schemas.
+- [ ] Payment service layer.
 - [ ] Payment API endpoints.
+- [ ] Payment-to-invoice relationship.
+- [ ] Payment recording and allocation.
+- [ ] Partial payment handling.
+- [ ] Full payment handling.
+- [ ] Invoice status updates based on payments.
+- [ ] Payment validation and transaction safety.
+- [ ] Payment frontend interface.
+- [ ] Payment API testing.
+
+**Future Billing Features**
 - [ ] Refund management.
+- [ ] Credit transaction management.
 - [ ] Subscription plan management.
 - [ ] Subscription models, schemas, services, and endpoints.
 - [ ] Usage tracking.
+
+---
+
+## 5. Upcoming Development Phases
 
 ### Phase 3: RAG Implementation
 
@@ -362,9 +367,10 @@ Tasks:
 
 ### Phase 7: Testing and Deployment
 
-- [x] Initial backend unit and API testing for Auth, Users, RBAC, and Customers.
-- [x] Initial RBAC testing.
-- [ ] Additional backend unit testing for future modules.
+- [x] Initial backend testing for application setup, authentication, users, RBAC, and customers.
+- [x] Invoice API testing.
+- [x] Invoice issuance testing.
+- [ ] Additional backend unit and API testing for future modules.
 - [ ] Payment and invoice integration testing.
 - [ ] Frontend testing.
 - [ ] Agent workflow testing.
@@ -400,18 +406,23 @@ Langfuse for agent tracing, LLM monitoring, and evaluation.
 
 Pytest + FastAPI TestClient + HTTPX + Isolated PostgreSQL Test Database + Pytest-Cov
 
+**Frontend Architecture**
+
+React + TypeScript + Tailwind CSS + Axios + Role-Based UI Permissions
+
 ---
 
 ## 7. Current Development Priorities
 
-1. Commit and merge the completed backend testing work.
-2. Complete the remaining frontend dashboard UI.
-3. Implement Invoice Management.
-4. Implement Payment Management.
+1. Implement Payment Management.
+2. Complete remaining frontend dashboard UI.
+3. Complete invoice and payment integration testing.
+4. Implement subscription and remaining billing features.
 5. Build the RAG pipeline.
 6. Develop and orchestrate specialized AI agents.
 7. Implement secure financial approval workflows.
-8. Integrate observability and complete deployment.
+8. Integrate observability.
+9. Complete end-to-end testing and deployment.
 
 ---
 
