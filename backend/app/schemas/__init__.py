@@ -34,6 +34,14 @@ from app.schemas.invoice_item import (
     InvoiceItemResponse,
 )
 
+from app.schemas.payment import (
+    PaymentCreate,
+    PaymentResponse,
+    PaymentSummary,
+    PaymentPagination,
+    PaymentListResponse,
+)
+
 __all__ = [
     "UserCreate",
     "UserLogin",
@@ -56,4 +64,9 @@ __all__ = [
     "InvoiceItemCreate",
     "InvoiceItemUpdate",
     "InvoiceItemResponse",
+    "PaymentCreate",
+    "PaymentResponse",
+    "PaymentSummary",
+    "PaymentPagination",
+    "PaymentListResponse",
 ]

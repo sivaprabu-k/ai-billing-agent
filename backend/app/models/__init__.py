@@ -4,6 +4,7 @@ from app.models.customer import Customer
 from app.models.role import Role
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
+from app.models.payment import Payment
 
 __all__ = [
     "User",
@@ -12,4 +13,5 @@ __all__ = [
     "Role",
     "Invoice",
     "InvoiceItem",
+    "Payment",
 ]
