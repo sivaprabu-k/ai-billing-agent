@@ -1,10 +1,7 @@
-
 from decimal import Decimal
 from datetime import date
-
 from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from app.db.base import Base, TimestampMixin
 
 
@@ -69,7 +66,6 @@ class Invoice(Base, TimestampMixin):
         nullable=True,
     )
 
-    # Relationships
     customer: Mapped["Customer"] = relationship(
         "Customer",
         back_populates="invoices",
@@ -79,4 +75,10 @@ class Invoice(Base, TimestampMixin):
         "InvoiceItem",
         back_populates="invoice",
         cascade="all, delete-orphan",
+    )
+
+    payments: Mapped[list["Payment"]] = relationship(
+        "Payment",
+        back_populates="invoice",
+        cascade="save-update, merge",
     )
