@@ -32,6 +32,7 @@ const navigationItems = [
       { label: "Subscriptions", icon: CreditCard },
       { label: "Charges", icon: Receipt },
       { label: "Invoices", icon: FileText },
+      { label: "Payments", icon: CreditCard },
     ],
   },
   {
