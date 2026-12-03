@@ -30,6 +30,15 @@ class UserResponse(BaseModel):
     is_active: bool
     model_config = {"from_attributes": True}
 
+
+class UserSummaryResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    role: RoleResponse
+
+    model_config = {"from_attributes": True}
+
 class UserUpdate(BaseModel):
     name: str | None = Field(
         default=None,

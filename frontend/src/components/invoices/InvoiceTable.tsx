@@ -56,7 +56,7 @@ function InvoiceTable({
           <thead className="border-b border-white/10 bg-white/[0.02]">
             <tr className="text-xs uppercase tracking-wider text-gray-500">
               <th className="px-6 py-5 font-medium">Invoice</th>
-              <th className="px-6 py-5 font-medium">Customer ID</th>
+              <th className="px-6 py-5 font-medium">Customer</th>
               <th className="px-6 py-5 font-medium">Invoice Date</th>
               <th className="px-6 py-5 font-medium">Due Date</th>
               <th className="px-6 py-5 font-medium">Amount</th>
@@ -88,7 +88,7 @@ function InvoiceTable({
                   </td>
 
                   <td className="px-6 py-5 text-sm text-gray-400">
-                    #{invoice.customer_id}
+                    {invoice.customer_name}
                   </td>
 
                   <td className="px-6 py-5 text-sm text-gray-400">

@@ -5,6 +5,8 @@ from app.models.role import Role
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
 from app.models.payment import Payment
+from app.models.dispute import Dispute
+from app.models.dispute_history import DisputeHistory
 
 __all__ = [
     "User",
@@ -14,4 +16,6 @@ __all__ = [
     "Invoice",
     "InvoiceItem",
     "Payment",
+    "Dispute",
+    "DisputeHistory",
 ]
