@@ -36,3 +36,13 @@ class User(Base, TimestampMixin):
         "Role",
         back_populates="users",
     )
+
+    resolved_disputes: Mapped[list["Dispute"]] = relationship(
+        "Dispute",
+        back_populates="resolver",
+    )
+
+    dispute_history: Mapped[list["DisputeHistory"]] = relationship(
+        "DisputeHistory",
+        back_populates="user",
+    )

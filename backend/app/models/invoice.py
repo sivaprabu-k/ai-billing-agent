@@ -82,3 +82,8 @@ class Invoice(Base, TimestampMixin):
         back_populates="invoice",
         cascade="save-update, merge",
     )
+
+    disputes: Mapped[list["Dispute"]] = relationship(
+        "Dispute",
+        back_populates="invoice",
+    )

@@ -41,6 +41,15 @@ class CustomerResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CustomerSummaryResponse(BaseModel):
+    id: int
+    customer_code: str
+    name: str
+    email: EmailStr
+
+    model_config = {"from_attributes": True}
+
+
 class CustomerPagination(BaseModel):
     page: int
     limit: int

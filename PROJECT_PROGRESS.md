@@ -3,7 +3,6 @@
 
 **Project Status:** In Development
 
-
 ---
 
 ## 1. Project Overview
@@ -133,6 +132,29 @@ The initial release is designed as a single-company application with internal us
 - [x] Invoice endpoint RBAC integration.
 - [x] Invoice API testing.
 
+**Payment Management**
+- [x] Payment model and database migration.
+- [x] Payment-to-invoice relationship.
+- [x] Payment schemas.
+- [x] Payment service layer.
+- [x] Payment recording API.
+- [x] Payment listing API with pagination.
+- [x] Payment search and status filtering.
+- [x] Payment retrieval API.
+- [x] Invoice payment history API.
+- [x] Invoice payment summary API.
+- [x] Multiple partial payment support.
+- [x] Full payment handling.
+- [x] Overpayment validation.
+- [x] Payment status handling.
+- [x] Automatic invoice status updates after successful payments.
+- [x] Database row locking to prevent concurrent overpayments.
+- [x] Duplicate payment reference validation.
+- [x] Decimal-based financial calculations.
+- [x] Immutable payment history (no update/delete endpoints).
+- [x] Payment endpoint RBAC integration.
+- [x] Payment API testing.
+
 ### Backend Testing
 
 **Test Infrastructure**
@@ -155,7 +177,8 @@ The initial release is designed as a single-company application with internal us
 | User Management & RBAC | 9 | Passed |
 | Customer Management | 20 | Passed |
 | Invoice Management | 49 | Passed |
-| **Total** | **93** | **93 Passed** |
+| Payment Management | 23 | Passed |
+| **Total** | **116** | **116 Passed** |
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -169,6 +192,11 @@ The initial release is designed as a single-company application with internal us
 - [x] Invoice issuance permissions.
 - [x] Issued invoice modification protection.
 - [x] Issued invoice deletion protection.
+- [x] Payment recording and validation.
+- [x] Partial and full payment scenarios.
+- [x] Overpayment prevention.
+- [x] Duplicate payment reference validation.
+- [x] Payment role-based access.
 - [x] Unauthorized access validation.
 
 **Full Test Suite Command:**
@@ -177,9 +205,9 @@ The initial release is designed as a single-company application with internal us
 python -m pytest --cov=app --cov-report=term-missing
 ```
 
-**Latest Result:** 93 tests passed.
+**Latest Confirmed Result:** 116 tests passed.
 
-Note: The latest confirmed test count is 93. Coverage should be updated after generating a fresh coverage report.
+Note: Coverage should be updated after generating a fresh coverage report.
 
 ### Frontend
 
@@ -232,6 +260,27 @@ Note: The latest confirmed test count is 93. Coverage should be updated after ge
 - [x] Hide editing and deletion actions for issued invoices.
 - [x] Frontend production build verification.
 
+**Payment Management UI**
+- [x] Payment management page.
+- [x] Payment statistics cards.
+- [x] Payment search and status filtering.
+- [x] Payment table.
+- [x] Server-side pagination.
+- [x] Record Payment modal.
+- [x] Invoice selection and outstanding balance display.
+- [x] Payment amount validation.
+- [x] Payment Details modal.
+- [x] Payment API integration.
+- [x] Payment list refresh after recording.
+- [x] Role-based payment actions.
+- [x] Support Staff read-only access.
+- [x] Payments sidebar navigation.
+- [x] Payments integration into App.tsx.
+- [x] Manual payment recording verification.
+- [x] Partial payment workflow verification.
+- [x] Frontend production build verification.
+- [x] Payment Management frontend merged into dev.
+
 ---
 
 ## 4. Development Phases
@@ -252,7 +301,8 @@ Tasks:
 - [x] Build customer management page.
 - [x] Implement customer search and status filtering.
 - [x] Build invoice management page.
-- [ ] Complete sidebar navigation.
+- [x] Integrate Payments sidebar navigation.
+- [ ] Complete remaining sidebar navigation.
 - [ ] Complete dashboard header.
 - [ ] Build dashboard KPI cards.
 - [ ] Build revenue analytics chart.
@@ -271,8 +321,9 @@ Tasks:
 - [x] Test customer management.
 - [x] Test invoice management.
 - [x] Test invoice issuance.
+- [x] Test payment management.
 - [x] Execute complete backend test suite.
-- [x] Achieve 93 passing tests.
+- [x] Achieve 116 passing tests.
 - [ ] Refresh and document overall backend coverage.
 - [ ] Commit and merge any remaining testing changes.
 
@@ -286,19 +337,18 @@ Tasks:
 - [x] Issue Invoice workflow.
 - [x] Invoice frontend integration.
 
-**Payment Management — Upcoming**
-- [ ] Payment model.
-- [ ] Payment schemas.
-- [ ] Payment service layer.
-- [ ] Payment API endpoints.
-- [ ] Payment-to-invoice relationship.
-- [ ] Payment recording and allocation.
-- [ ] Partial payment handling.
-- [ ] Full payment handling.
-- [ ] Invoice status updates based on payments.
-- [ ] Payment validation and transaction safety.
-- [ ] Payment frontend interface.
-- [ ] Payment API testing.
+**Payment Management**
+- [x] Payment model, schemas, services, and endpoints.
+- [x] Payment-to-invoice relationship.
+- [x] Payment recording and allocation.
+- [x] Partial payment handling.
+- [x] Full payment handling.
+- [x] Invoice status updates based on payments.
+- [x] Payment validation and transaction safety.
+- [x] Payment frontend interface.
+- [x] Payment API testing.
+- [x] Payment frontend build and manual verification.
+- [x] Backend and frontend changes merged into dev.
 
 **Future Billing Features**
 - [ ] Refund management.
@@ -311,7 +361,26 @@ Tasks:
 
 ## 5. Upcoming Development Phases
 
-### Phase 3: RAG Implementation
+### Phase 3: Dispute Management and Resolution
+
+**Planned Branch:** `feature/dispute-management`
+
+- [ ] Dispute model and database migration.
+- [ ] Dispute schemas.
+- [ ] Dispute service layer.
+- [ ] Dispute API endpoints.
+- [ ] Dispute creation workflow.
+- [ ] Dispute listing API with pagination.
+- [ ] Dispute search and status filtering.
+- [ ] Dispute retrieval API.
+- [ ] Dispute-to-invoice relationship.
+- [ ] Dispute status management.
+- [ ] Dispute assignment and ownership.
+- [ ] Dispute frontend interface.
+- [ ] Dispute role-based access control.
+- [ ] Dispute API testing.
+
+### Phase 4: RAG Implementation
 
 - [ ] Billing policy document management.
 - [ ] Document ingestion.
@@ -325,7 +394,7 @@ Tasks:
 - [ ] Policy citations.
 - [ ] RAG evaluation.
 
-### Phase 4: Multi-Agent Development
+### Phase 5: Multi-Agent Development
 
 - [ ] Billing Analyst Agent.
 - [ ] Policy Research Agent.
@@ -338,13 +407,8 @@ Tasks:
 - [ ] Agent workflow validation.
 - [ ] Backend authorization before financial agent tool execution.
 
-### Phase 5: Dispute Resolution and Financial Approval
+### Phase 6: Financial Approval and Transaction Workflows
 
-- [ ] Dispute model and schemas.
-- [ ] Dispute management services.
-- [ ] Dispute API endpoints.
-- [ ] Billing discrepancy investigation.
-- [ ] Automated dispute classification.
 - [ ] Resolution recommendations.
 - [ ] Credit approval workflow.
 - [ ] Human-in-the-loop approval.
@@ -354,7 +418,7 @@ Tasks:
 - [ ] Financial validation.
 - [ ] Idempotency and transaction safety.
 
-### Phase 6: Observability and Evaluation
+### Phase 7: Observability and Evaluation
 
 - [ ] Langfuse integration.
 - [ ] Agent tracing.
@@ -365,11 +429,13 @@ Tasks:
 - [ ] Error and failure monitoring.
 - [ ] Workflow execution tracking.
 
-### Phase 7: Testing and Deployment
+### Phase 8: Testing and Deployment
 
 - [x] Initial backend testing for application setup, authentication, users, RBAC, and customers.
 - [x] Invoice API testing.
 - [x] Invoice issuance testing.
+- [x] Payment API testing.
+- [x] Payment frontend manual verification.
 - [ ] Additional backend unit and API testing for future modules.
 - [ ] Payment and invoice integration testing.
 - [ ] Frontend testing.
@@ -414,15 +480,16 @@ React + TypeScript + Tailwind CSS + Axios + Role-Based UI Permissions
 
 ## 7. Current Development Priorities
 
-1. Implement Payment Management.
+1. Implement Dispute Management backend and frontend.
 2. Complete remaining frontend dashboard UI.
 3. Complete invoice and payment integration testing.
-4. Implement subscription and remaining billing features.
-5. Build the RAG pipeline.
-6. Develop and orchestrate specialized AI agents.
-7. Implement secure financial approval workflows.
-8. Integrate observability.
-9. Complete end-to-end testing and deployment.
+4. Implement refund and credit transaction management.
+5. Implement subscription and usage tracking features.
+6. Build the RAG pipeline.
+7. Develop and orchestrate specialized AI agents.
+8. Implement secure financial approval workflows.
+9. Integrate observability.
+10. Complete end-to-end testing and deployment.
 
 ---
 

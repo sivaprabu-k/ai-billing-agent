@@ -11,6 +11,7 @@ export type InvoiceStatus =
 export interface Invoice {
   id: number;
   customer_id: number;
+  customer_name: string;
   invoice_number: string;
   invoice_date: string;
   due_date: string | null;
