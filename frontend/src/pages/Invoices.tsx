@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -25,7 +26,10 @@ import {
   issueInvoice,
 } from "../services/invoiceService";
 
-import { getCustomers } from "../services/customerService";
+import {
+  getCustomers,
+  getCustomerById,
+} from "../services/customerService";
 
 import type {
   Invoice,
@@ -84,6 +88,7 @@ export default function Invoices() {
 
   const canIssue = canCreateOrEdit;
 
+  // Fetch invoices with server-side pagination and filtering.
   const fetchInvoices = useCallback(async () => {
     try {
       setLoading(true);
@@ -106,25 +111,31 @@ export default function Invoices() {
     }
   }, [pagination.page, pagination.limit, searchTerm, statusFilter]);
 
-  const fetchCustomers = async () => {
-    try {
-      setCustomersLoading(true);
+  // Fetch only 20 active customers per request.
+  // Search is performed by the backend.
+  const fetchCustomers = useCallback(
+    async (search = "") => {
+      try {
+        setCustomersLoading(true);
 
-      const response = await getCustomers({
-        page: 1,
-        limit: 100,
-        status: "Active",
-      });
+        const response = await getCustomers({
+          page: 1,
+          limit: 20,
+          search: search.trim() || undefined,
+          status: "Active",
+        });
 
-      setCustomers(response.items);
-    } catch (err) {
-      console.error("Failed to fetch customers:", err);
-      setError("Unable to load active customers.");
-      throw err;
-    } finally {
-      setCustomersLoading(false);
-    }
-  };
+        setCustomers(response.items);
+      } catch (err) {
+        console.error("Failed to fetch customers:", err);
+        setError("Unable to load active customers.");
+        throw err;
+      } finally {
+        setCustomersLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -136,12 +147,18 @@ export default function Invoices() {
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    setPagination((previous) => ({ ...previous, page: 1 }));
+    setPagination((previous) => ({
+      ...previous,
+      page: 1,
+    }));
   };
 
   const handleStatusChange = (value: string) => {
     setStatusFilter(value);
-    setPagination((previous) => ({ ...previous, page: 1 }));
+    setPagination((previous) => ({
+      ...previous,
+      page: 1,
+    }));
   };
 
   const handleCreateInvoice = async (invoiceData: InvoiceCreate) => {
@@ -152,7 +169,10 @@ export default function Invoices() {
       await createInvoice(invoiceData);
 
       setShowCreateForm(false);
-      setPagination((previous) => ({ ...previous, page: 1 }));
+      setPagination((previous) => ({
+        ...previous,
+        page: 1,
+      }));
 
       const response = await getInvoices({
         page: 1,
@@ -165,9 +185,11 @@ export default function Invoices() {
       setPagination(response.pagination);
     } catch (err) {
       console.error("Failed to create invoice:", err);
+
       setError(
         "Unable to create invoice. Please check your input and try again.",
       );
+
       throw err;
     } finally {
       setSubmitting(false);
@@ -183,6 +205,7 @@ export default function Invoices() {
 
     try {
       setError("");
+
       await deleteInvoice(invoiceId);
       await fetchInvoices();
     } catch (err) {
@@ -253,9 +276,9 @@ export default function Invoices() {
       setError("");
 
       const invoice = await getInvoiceById(invoiceId);
+      const customer = await getCustomerById(invoice.customer_id);
 
-      await fetchCustomers();
-
+      setCustomers([customer]);
       setEditingInvoice(invoice);
     } catch (err) {
       console.error("Failed to load invoice for editing:", err);
@@ -315,12 +338,10 @@ export default function Invoices() {
     }
   };
 
-  const loadCreateForm = async () => {
+  const loadCreateForm = () => {
     setError("");
-
+    setCustomers([]);
     setShowCreateForm(true);
-
-    await fetchCustomers();
   };
 
   const paidInvoices = invoices.filter(
@@ -481,6 +502,7 @@ export default function Invoices() {
         <InvoiceForm
           customers={customers}
           loading={customersLoading || submitting}
+          onCustomerSearch={fetchCustomers}
           onSubmit={handleCreateInvoice}
           onClose={() => setShowCreateForm(false)}
         />
@@ -491,6 +513,7 @@ export default function Invoices() {
           customers={customers}
           loading={customersLoading || submitting}
           initialInvoice={editingInvoice}
+          onCustomerSearch={fetchCustomers}
           onSubmit={handleCreateInvoice}
           onUpdate={handleUpdateInvoice}
           onClose={() => setEditingInvoice(null)}

@@ -11,6 +11,7 @@ import {
   HelpCircle,
   ChevronLeft,
   Zap,
+  MessageSquareWarning,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -33,6 +34,7 @@ const navigationItems = [
       { label: "Charges", icon: Receipt },
       { label: "Invoices", icon: FileText },
       { label: "Payments", icon: CreditCard },
+      { label: "Disputes", icon: MessageSquareWarning },
     ],
   },
   {

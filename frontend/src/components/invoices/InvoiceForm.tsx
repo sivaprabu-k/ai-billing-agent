@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, Trash2, X, Search, LoaderCircle } from "lucide-react";
 import type { Customer } from "../../types/customer";
 import type { Invoice, InvoiceCreate } from "../../types/invoice";
 import type {
@@ -11,6 +11,7 @@ interface InvoiceFormProps {
   customers: Customer[];
   loading: boolean;
   initialInvoice?: Invoice;
+  onCustomerSearch: (search: string) => Promise<void>;
   onSubmit: (invoiceData: InvoiceCreate) => Promise<void>;
   onUpdate?: (
     invoiceData: Invoice,
@@ -42,6 +43,7 @@ function InvoiceForm({
   initialInvoice,
   onSubmit,
   onUpdate,
+  onCustomerSearch,
   onClose,
 }: InvoiceFormProps) {
   const isEditMode = Boolean(initialInvoice);
@@ -49,6 +51,18 @@ function InvoiceForm({
   const [customerId, setCustomerId] = useState(
     initialInvoice ? String(initialInvoice.customer_id) : "",
   );
+
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<Customer | null>(
+      customers.find(
+        (customer) => String(customer.id) === String(
+          initialInvoice?.customer_id,
+        ),
+      ) ?? null,
+    );
 
   const [invoiceDate, setInvoiceDate] = useState(
     initialInvoice
@@ -78,6 +92,34 @@ function InvoiceForm({
 
   const [error, setError] = useState("");
   const [deletedItemIds, setDeletedItemIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (!showCustomerDropdown || isEditMode) return;
+
+    const timeout = setTimeout(() => {
+      onCustomerSearch(customerSearch).catch(() => {
+      });
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [
+    customerSearch,
+    showCustomerDropdown,
+    isEditMode,
+    onCustomerSearch,
+  ]);
+
+  useEffect(() => {
+    if (!customerId) return;
+
+    const matchingCustomer = customers.find(
+      (customer) => String(customer.id) === String(customerId),
+    );
+
+    if (matchingCustomer) {
+      setSelectedCustomer(matchingCustomer);
+    }
+  }, [customers, customerId]);
 
   const updateItem = (
     index: number,
@@ -268,6 +310,7 @@ function InvoiceForm({
             <h2 className="text-xl font-semibold text-white">
               {isEditMode ? "Edit Invoice" : "Create Invoice"}
             </h2>
+
             <p className="mt-1 text-sm text-gray-400">
               {isEditMode
                 ? "Update invoice details and items."
@@ -286,32 +329,96 @@ function InvoiceForm({
 
         <form onSubmit={handleSubmit} className="space-y-7 p-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div className="md:col-span-3">
+            {/* Searchable Customer Selection */}
+            <div className="relative md:col-span-3">
               <label className="mb-2 block text-sm text-gray-300">
                 Customer *
               </label>
 
-              <select
-                required
-                disabled={isEditMode}
-                value={customerId}
-                onChange={(event) => setCustomerId(event.target.value)}
-                className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                <option value="">Select customer</option>
+              <div className="relative">
+                <input
+                  type="text"
+                  required={!customerId}
+                  disabled={isEditMode}
+                  value={
+                    showCustomerDropdown && !isEditMode
+                      ? customerSearch
+                      : selectedCustomer
+                        ? `${selectedCustomer.name} (${selectedCustomer.customer_code})`
+                        : ""
+                  }
+                  onFocus={() => {
+                    if (isEditMode) return;
 
-                {customers
-                  .filter(
-                    (customer) =>
-                      customer.status === "Active" ||
-                      customer.id === initialInvoice?.customer_id,
-                  )
-                  .map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name} ({customer.customer_code})
-                    </option>
-                  ))}
-              </select>
+                    setCustomerSearch("");
+                    setShowCustomerDropdown(true);
+                  }}
+                  onChange={(event) => {
+                    setCustomerSearch(event.target.value);
+                    setCustomerId("");
+                    setSelectedCustomer(null);
+                    setShowCustomerDropdown(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setShowCustomerDropdown(false);
+                    }
+                  }}
+                  placeholder="Search customer by name, email or customer code..."
+                  className={`${inputClass} pr-10 disabled:cursor-not-allowed disabled:opacity-60`}
+                />
+
+                <Search
+                  size={17}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
+                />
+              </div>
+
+              {showCustomerDropdown && !isEditMode && (
+                <div className="absolute z-30 mt-2 max-h-60 w-full overflow-y-auto rounded-lg border border-[#343044] bg-[#181824] shadow-xl">
+                  {loading ? (
+                    <div className="flex items-center justify-center gap-2 p-4 text-sm text-gray-400">
+                      <LoaderCircle
+                        size={16}
+                        className="animate-spin"
+                      />
+                      Searching customers...
+                    </div>
+                  ) : customers.length === 0 ? (
+                    <div className="p-4 text-center text-sm text-gray-400">
+                      No customers found.
+                    </div>
+                  ) : (
+                    customers.map((customer) => (
+                      <button
+                        key={customer.id}
+                        type="button"
+                        onClick={() => {
+                          setCustomerId(String(customer.id));
+                          setSelectedCustomer(customer);
+                          setCustomerSearch("");
+                          setShowCustomerDropdown(false);
+                        }}
+                        className="w-full px-4 py-3 text-left transition hover:bg-purple-500/10"
+                      >
+                        <p className="text-sm font-medium text-white">
+                          {customer.name}
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          {customer.customer_code} · {customer.email}
+                        </p>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {!isEditMode && (
+                <p className="mt-2 text-xs text-gray-500">
+                  Search and select an active customer.
+                </p>
+              )}
             </div>
 
             <div>
@@ -344,6 +451,7 @@ function InvoiceForm({
             </div>
           </div>
 
+          {/* Invoice Items */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-white">
@@ -459,6 +567,7 @@ function InvoiceForm({
             ))}
           </div>
 
+          {/* Notes */}
           <div>
             <label className="mb-2 block text-sm text-gray-300">
               Notes
@@ -473,6 +582,7 @@ function InvoiceForm({
             />
           </div>
 
+          {/* Invoice Totals */}
           <div className="ml-auto max-w-sm space-y-3 rounded-lg border border-white/10 bg-[#0d0d14] p-5">
             <div className="flex justify-between text-sm text-gray-400">
               <span>Subtotal</span>
@@ -496,6 +606,7 @@ function InvoiceForm({
             </p>
           )}
 
+          {/* Form Actions */}
           <div className="flex flex-col-reverse justify-end gap-3 border-t border-white/10 pt-5 sm:flex-row">
             <button
               type="button"

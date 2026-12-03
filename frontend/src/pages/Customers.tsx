@@ -119,7 +119,6 @@ function Customers() {
 
       handleCloseModal();
 
-      // Reload customers after creating or updating.
       const response = await getCustomers({
         page: 1,
         limit: 100,
