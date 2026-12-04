@@ -1,6 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.exc import SQLAlchemyError
+from app.services.notification_service import create_notification
 from app.models import(
     Invoice,
     InvoiceItem,
@@ -570,14 +571,34 @@ def issue_invoice(
         db.commit()
         db.refresh(invoice)
 
-        return invoice
-
     except ValueError:
         db.rollback()
         raise
 
     except SQLAlchemyError as exc:
         db.rollback()
-        raise RuntimeError(
-            "Invoice issuance failed"
-        ) from exc
+        raise RuntimeError("Invoice issuance failed") from exc
+
+    try:
+        create_notification(
+            db=db,
+            customer_id=invoice.customer_id,
+            invoice_id=invoice.id,
+            notification_type="Invoice Issued",
+            subject=f"Invoice {invoice.invoice_number} has been issued",
+            message=(
+                f"Hello {invoice.customer.name},\n\n"
+                f"Your invoice {invoice.invoice_number} has been issued.\n"
+                f"Invoice amount: {invoice.total_amount}\n"
+                f"Invoice date: {invoice.invoice_date}\n"
+                f"Due date: {invoice.due_date}\n\n"
+                "Please review your invoice and complete the payment "
+                "before the due date.\n\n"
+                "Thank you."
+            ),
+        )
+
+    except (ValueError, RuntimeError):
+        pass
+
+    return invoice

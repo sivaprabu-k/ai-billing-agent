@@ -7,6 +7,7 @@ from app.models.invoice_item import InvoiceItem
 from app.models.payment import Payment
 from app.models.dispute import Dispute
 from app.models.dispute_history import DisputeHistory
+from app.models.notification import Notification
 
 __all__ = [
     "User",
@@ -18,4 +19,5 @@ __all__ = [
     "Payment",
     "Dispute",
     "DisputeHistory",
+    "Notification",
 ]

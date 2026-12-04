@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy import func
 from app.models import Payment, Invoice
 from app.schemas import PaymentCreate
+from app.services.notification_service import create_notification
 from app.utils.query_helpers import (
     apply_search,
     apply_filters,
@@ -23,7 +24,7 @@ def round_money(amount: Decimal) -> Decimal:
 
 
 def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
-    """Record a payment and update the corresponding invoice status."""
+    """Record a payment, update invoice status, and notify the customer."""
 
     try:
         invoice = (
@@ -110,8 +111,6 @@ def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
         db.commit()
         db.refresh(new_payment)
 
-        return new_payment
-
     except ValueError:
         db.rollback()
         raise
@@ -137,6 +136,31 @@ def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
     except SQLAlchemyError as exc:
         db.rollback()
         raise RuntimeError("Payment recording failed") from exc
+
+    try:
+        create_notification(
+            db=db,
+            customer_id=invoice.customer_id,
+            payment_id=new_payment.id,
+            notification_type="Payment Successful",
+            subject=f"Payment received for invoice {invoice.invoice_number}",
+            message=(
+                f"Hello {invoice.customer.name},\n\n"
+                f"We have successfully received your payment.\n\n"
+                f"Invoice: {invoice.invoice_number}\n"
+                f"Payment Amount: {payment_amount}\n"
+                f"Payment Reference: "
+                f"{new_payment.payment_reference or 'N/A'}\n"
+                f"Invoice Status: {invoice.status}\n\n"
+                "Thank you for your payment."
+            ),
+        )
+
+    except (ValueError, RuntimeError):
+        pass
+
+    return new_payment
+
 
 
 def get_payment_by_id(

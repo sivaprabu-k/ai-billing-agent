@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from app.services.notification_service import create_notification
 from sqlalchemy.exc import SQLAlchemyError
 from app.models import (
     Dispute,
@@ -13,6 +14,57 @@ from app.utils.query_helpers import (
     paginate_query,
 )
 from datetime import datetime, timezone
+
+
+def _notify_dispute_customer(
+    db: Session,
+    dispute: Dispute,
+    notification_type: str,
+    subject: str,
+    message: str,
+) -> None:
+    """Send a dispute notification without affecting the dispute operation."""
+
+    try:
+        invoice = None
+
+        if dispute.invoice_id is not None:
+            invoice = (
+                db.query(Invoice)
+                .filter(Invoice.id == dispute.invoice_id)
+                .first()
+            )
+
+        elif dispute.payment_id is not None:
+            payment = (
+                db.query(Payment)
+                .filter(Payment.id == dispute.payment_id)
+                .first()
+            )
+
+            if payment:
+                invoice = (
+                    db.query(Invoice)
+                    .filter(Invoice.id == payment.invoice_id)
+                    .first()
+                )
+
+        if not invoice:
+            return
+
+        create_notification(
+            db=db,
+            customer_id=invoice.customer_id,
+            invoice_id=dispute.invoice_id,
+            payment_id=dispute.payment_id,
+            dispute_id=dispute.id,
+            notification_type=notification_type,
+            subject=subject,
+            message=message,
+        )
+
+    except (ValueError, RuntimeError, SQLAlchemyError):
+        db.rollback()
 
 
 def create_dispute(
@@ -88,9 +140,23 @@ def create_dispute(
         )
 
         db.add(history)
-
         db.commit()
         db.refresh(new_dispute)
+
+        _notify_dispute_customer(
+            db=db,
+            dispute=new_dispute,
+            notification_type="Dispute Created",
+            subject=f"Dispute #{new_dispute.id} has been created",
+            message=(
+                f"Your dispute #{new_dispute.id} has been successfully created.\n\n"
+                f"Dispute Type: {new_dispute.dispute_type}\n"
+                f"Description: {new_dispute.description}\n"
+                f"Disputed Amount: {new_dispute.disputed_amount}\n"
+                f"Status: {new_dispute.status}\n\n"
+                "Our team will review your dispute."
+            ),
+        )
 
         return new_dispute
 
@@ -222,6 +288,20 @@ def update_dispute_status(
         db.commit()
         db.refresh(dispute)
 
+        _notify_dispute_customer(
+            db=db,
+            dispute=dispute,
+            notification_type="Dispute Status Updated",
+            subject=f"Dispute #{dispute.id} is under review",
+            message=(
+                f"Your dispute #{dispute.id} is now under review.\n\n"
+                f"Dispute Type: {dispute.dispute_type}\n"
+                f"Status: {dispute.status}\n"
+                f"Comment: {comment or 'No additional comments'}\n\n"
+                "We will notify you when a decision has been made."
+            ),
+        )
+
         return dispute
 
     except ValueError:
@@ -278,9 +358,22 @@ def resolve_dispute(
         )
 
         db.add(history)
-
         db.commit()
         db.refresh(dispute)
+
+        _notify_dispute_customer(
+            db=db,
+            dispute=dispute,
+            notification_type="Dispute Resolved",
+            subject=f"Dispute #{dispute.id} has been resolved",
+            message=(
+                f"Your dispute #{dispute.id} has been resolved.\n\n"
+                f"Dispute Type: {dispute.dispute_type}\n"
+                f"Status: {dispute.status}\n"
+                f"Resolution: {dispute.resolution}\n\n"
+                "Thank you."
+            ),
+        )
 
         return dispute
 
@@ -299,7 +392,7 @@ def reject_dispute(
     reason: str,
     rejected_by: int,
 ) -> Dispute:
-    """Reject a dispute and create a history record."""
+    """Reject a dispute and notify its customer."""
 
     try:
         dispute = (
@@ -336,8 +429,6 @@ def reject_dispute(
         db.commit()
         db.refresh(dispute)
 
-        return dispute
-
     except ValueError:
         db.rollback()
         raise
@@ -345,6 +436,22 @@ def reject_dispute(
     except SQLAlchemyError as exc:
         db.rollback()
         raise RuntimeError("Failed to reject dispute") from exc
+
+    _notify_dispute_customer(
+        db=db,
+        dispute=dispute,
+        notification_type="Dispute Rejected",
+        subject=f"Dispute #{dispute.id} has been rejected",
+        message=(
+            f"Your dispute #{dispute.id} has been rejected.\n\n"
+            f"Dispute Type: {dispute.dispute_type}\n"
+            f"Status: {dispute.status}\n"
+            f"Rejection Reason: {reason}\n\n"
+            "Thank you."
+        ),
+    )
+
+    return dispute
 
 
 def add_dispute_comment(
@@ -359,7 +466,6 @@ def add_dispute_comment(
         dispute = (
             db.query(Dispute)
             .filter(Dispute.id == dispute_id)
-            .with_for_update()
             .first()
         )
 
@@ -393,7 +499,6 @@ def add_dispute_comment(
     except SQLAlchemyError as exc:
         db.rollback()
         raise RuntimeError("Failed to add dispute comment") from exc
-
 
 
 def get_dispute_history(
