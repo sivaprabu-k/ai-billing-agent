@@ -61,3 +61,8 @@ class Payment(Base, TimestampMixin):
         "Dispute",
         back_populates="payment",
     )
+
+    refunds: Mapped[list["Refund"]] = relationship(
+        "Refund",
+        back_populates="payment",
+    )

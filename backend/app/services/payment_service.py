@@ -2,7 +2,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy import func
-from app.models import Payment, Invoice
+from app.models import Payment, Refund, Invoice
 from app.schemas import PaymentCreate
 from app.services.notification_service import create_notification
 from app.utils.query_helpers import (
@@ -23,7 +23,52 @@ def round_money(amount: Decimal) -> Decimal:
     )
 
 
-def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
+def get_invoice_net_paid(
+    db: Session,
+    invoice_id: int,
+) -> Decimal:
+    """Calculate net collected amount after successful refunds."""
+
+    total_payments = (
+        db.query(
+            func.coalesce(
+                func.sum(Payment.amount),
+                Decimal("0.00"),
+            )
+        )
+        .filter(
+            Payment.invoice_id == invoice_id,
+            Payment.status == "Successful",
+        )
+        .scalar()
+    )
+
+    total_refunds = (
+        db.query(
+            func.coalesce(
+                func.sum(Refund.amount),
+                Decimal("0.00"),
+            )
+        )
+        .join(Payment, Refund.payment_id == Payment.id)
+        .filter(
+            Payment.invoice_id == invoice_id,
+            Payment.status == "Successful",
+            Refund.status == "Successful",
+        )
+        .scalar()
+    )
+
+    return max(
+        round_money(total_payments - total_refunds),
+        Decimal("0.00"),
+    )
+
+
+def record_payment(
+    db: Session,
+    payment_data: PaymentCreate,
+) -> Payment:
     """Record a payment, update invoice status, and notify the customer."""
 
     try:
@@ -54,21 +99,10 @@ def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
                 "Issued, Overdue, or Partially Paid invoices"
             )
 
-        total_paid = (
-            db.query(
-                func.coalesce(
-                    func.sum(Payment.amount),
-                    Decimal("0.00"),
-                )
-            )
-            .filter(
-                Payment.invoice_id == invoice.id,
-                Payment.status == "Successful",
-            )
-            .scalar()
+        total_paid = get_invoice_net_paid(
+            db=db,
+            invoice_id=invoice.id,
         )
-
-        total_paid = round_money(total_paid)
 
         outstanding_balance = max(
             round_money(invoice.total_amount - total_paid),
@@ -160,7 +194,6 @@ def record_payment(db: Session, payment_data: PaymentCreate) -> Payment:
         pass
 
     return new_payment
-
 
 
 def get_payment_by_id(
@@ -279,7 +312,7 @@ def get_invoice_payment_summary(
     db: Session,
     invoice_id: int,
 ) -> dict:
-    """Calculate total successful payments and outstanding balance."""
+    """Calculate net collected amount and outstanding balance."""
 
     try:
         invoice = (
@@ -291,21 +324,10 @@ def get_invoice_payment_summary(
         if not invoice:
             raise ValueError("Invoice not found")
 
-        total_paid = (
-            db.query(
-                func.coalesce(
-                    func.sum(Payment.amount),
-                    Decimal("0.00"),
-                )
-            )
-            .filter(
-                Payment.invoice_id == invoice_id,
-                Payment.status == "Successful",
-            )
-            .scalar()
+        total_paid = get_invoice_net_paid(
+            db=db,
+            invoice_id=invoice_id,
         )
-
-        total_paid = round_money(total_paid)
 
         outstanding_balance = max(
             round_money(invoice.total_amount - total_paid),

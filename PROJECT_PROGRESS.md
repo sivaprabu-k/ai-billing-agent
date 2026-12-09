@@ -41,7 +41,7 @@ The initial release is designed as a single-company application with internal us
 | Orchestration | LangGraph | Planned |
 | Vector Search | pgvector | Available; integration planned |
 | Observability | Langfuse | Planned |
-| Email Notifications | SMTP / Email Provider | Planned |
+| Email Notifications | SMTP / Email Provider | Integrated; SMTP configuration pending |
 
 ---
 
@@ -155,6 +155,8 @@ The initial release is designed as a single-company application with internal us
 - [x] Immutable payment history (no update/delete endpoints).
 - [x] Payment endpoint RBAC integration.
 - [x] Payment API testing.
+- [x] Payment frontend integration and manual verification.
+- [x] Payment Management feature merged into `dev`.
 
 **Dispute Management**
 - [x] Dispute model and database migration.
@@ -181,6 +183,60 @@ The initial release is designed as a single-company application with internal us
 - [x] Support Staff read/create/comment permissions.
 - [x] Admin and Billing Staff status update, resolution, and rejection permissions.
 - [x] Dispute API testing.
+- [x] Dispute frontend integration and manual verification.
+- [x] Dispute Management feature merged into `dev`.
+
+**Notification Management**
+- [x] Notification model and database migration.
+- [x] Notification schemas.
+- [x] Notification service layer.
+- [x] Email service using Python SMTP libraries.
+- [x] SMTP configuration settings added.
+- [x] Notification creation and persistence.
+- [x] Notification delivery status tracking.
+- [x] Pending, Sent, and Failed notification statuses.
+- [x] Notification retry handling.
+- [x] Maximum retry limit.
+- [x] Notification listing API with pagination.
+- [x] Notification retrieval API.
+- [x] Notification creation API.
+- [x] Notification retry API.
+- [x] Notification search and status filtering.
+- [x] Invoice Issued notification integration.
+- [x] Payment Successful notification integration.
+- [x] Dispute creation notification integration.
+- [x] Dispute status update notification integration.
+- [x] Dispute resolution and rejection notification integration.
+- [x] Notification errors do not roll back the primary business transaction.
+- [x] Admin and Billing Staff notification creation and retry permissions.
+- [x] Support Staff read-only notification access.
+- [x] Notification backend merged into `dev`.
+
+**Notification Frontend**
+- [x] Notification TypeScript interfaces.
+- [x] Notification API service integration.
+- [x] Header notification bell integration.
+- [x] Notification dropdown.
+- [x] Display recent notifications.
+- [x] Notification type, subject, recipient, and message display.
+- [x] Notification delivery status display.
+- [x] Failed notification error display.
+- [x] Retry Email functionality.
+- [x] Role-based Retry Email visibility.
+- [x] Open Email functionality using a prefilled `mailto:` draft.
+- [x] Loading, error, and empty states.
+- [x] Notification frontend build verification.
+- [x] Manual notification dropdown verification.
+- [x] Notification retry workflow verification.
+- [x] Notification frontend merged into `dev`.
+
+**Pending Notification Configuration**
+- [ ] Configure actual SMTP provider credentials.
+- [ ] Verify real email delivery.
+- [ ] Verify Open Email with a Sent notification.
+- [ ] Verify delivery using the configured email provider.
+
+**Important:** SMTP credentials must remain in environment variables and must never be committed to Git. A notification marked Sent indicates that the SMTP server accepted the message, not guaranteed inbox delivery.
 
 ### Backend Testing
 
@@ -206,7 +262,8 @@ The initial release is designed as a single-company application with internal us
 | Invoice Management | 49 | Passed |
 | Payment Management | 23 | Passed |
 | Dispute Management | 37 | Passed |
-| **Total** | **153** | **153 Passed** |
+| **Previously confirmed total** | **153** | **153 Passed** |
+| **Latest confirmed full-suite total after Notification work** | **158** | **158 Passed** |
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -239,9 +296,9 @@ The initial release is designed as a single-company application with internal us
 python -m pytest --cov=app --cov-report=term-missing
 ```
 
-**Latest Confirmed Result:** 153 tests passed.
+**Latest Confirmed Result:** 158 tests passed.
 
-Note: Coverage should be updated after generating a fresh coverage report.
+Note: Coverage should be updated after generating a fresh coverage report. Refund Management tests will be added when that module is implemented.
 
 ### Frontend
 
@@ -333,7 +390,7 @@ Note: Coverage should be updated after generating a fresh coverage report.
 - [x] Manual payment recording verification.
 - [x] Partial payment workflow verification.
 - [x] Frontend production build verification.
-- [x] Payment Management frontend merged into dev.
+- [x] Payment Management frontend merged into `dev`.
 
 **Dispute Management UI**
 - [x] Dispute management page.
@@ -356,6 +413,22 @@ Note: Coverage should be updated after generating a fresh coverage report.
 - [x] Disputes integration into App.tsx.
 - [x] Manual frontend workflow verification.
 - [x] Frontend production build verification.
+
+**Notification Management UI**
+- [x] Notification API service.
+- [x] Notification TypeScript types.
+- [x] Header notification bell.
+- [x] Notification dropdown with recent notifications.
+- [x] Notification status display.
+- [x] Failed notification error details.
+- [x] Retry Email action for Admin and Billing Staff.
+- [x] Support Staff read-only notification access.
+- [x] Open Email action for Sent notifications.
+- [x] Prefilled email draft using recipient, subject, and message.
+- [x] Loading, empty, and error states.
+- [x] Manual frontend verification.
+- [x] Frontend production build verification.
+- [x] Notification frontend merged into `dev`.
 
 ---
 
@@ -403,6 +476,8 @@ Tasks:
 - [x] Test dispute management.
 - [x] Execute complete backend test suite.
 - [x] Achieve 153 passing tests.
+- [x] Notification-related backend work completed.
+- [x] Latest confirmed full-suite result: 158 passing tests.
 - [ ] Refresh and document overall backend coverage.
 - [ ] Commit and merge any remaining testing changes.
 
@@ -440,50 +515,116 @@ Tasks:
 
 ### Phase 3: Notification Management
 
-**Recommended Next Module**
+<badge color="success">Completed and merged into dev</badge>
 
-- [ ] Notification model and database migration.
-- [ ] Notification schemas.
-- [ ] Notification service layer.
-- [ ] Email service integration.
-- [ ] SMTP or email provider configuration.
-- [ ] Email templates.
-- [ ] Invoice issued notification.
-- [ ] Successful payment confirmation.
-- [ ] Failed payment notification.
-- [ ] Upcoming invoice due-date reminders.
-- [ ] Overdue invoice reminders.
-- [ ] Dispute creation and status update notifications.
-- [ ] Refund status notifications (after Refund Management).
-- [ ] Notification delivery status tracking.
-- [ ] Notification retry handling.
-- [ ] Notification history API.
-- [ ] Notification listing and filtering.
-- [ ] Notification frontend interface.
-- [ ] Notification API testing.
-- [ ] Email delivery testing.
+**Backend**
+- [x] Notification model and database migration.
+- [x] Notification schemas.
+- [x] Notification service layer.
+- [x] Email service implementation.
+- [x] Notification delivery status tracking.
+- [x] Notification retry handling.
+- [x] Invoice, payment, and dispute event integrations.
+- [x] Notification API endpoints.
+- [x] Notification RBAC.
 
-**Design Principle:** Notifications should be triggered by business events rather than being tightly coupled to individual API endpoints. This will make the notification system reusable by existing modules and future AI agents.
+**Frontend**
+- [x] Header notification dropdown.
+- [x] Recent notification display.
+- [x] Retry Email functionality.
+- [x] Role-based notification actions.
+- [x] Open Email functionality.
+- [x] Loading, error, and empty states.
+- [x] Frontend build and manual verification.
+
+**Pending Configuration**
+- [ ] Configure SMTP provider credentials.
+- [ ] Verify actual email delivery.
+- [ ] Verify email delivery and retry behavior with a configured SMTP provider.
+
+**Design Principle:** Notifications are triggered by business events and handled through the Notification Service. Notification failures should not roll back the primary business transaction.
 
 ### Phase 4: Refund Management
 
-- [ ] Refund model and database migration.
-- [ ] Refund schemas.
-- [ ] Refund service layer.
-- [ ] Refund API endpoints.
+**Current Development Priority – Design Finalized, Implementation Pending**
+
+**Refund Processing Approach: Manual Refund Processing**
+
+The application will track refund records and their processing status. Actual money transfers will be performed externally by authorized staff.
+
+**Refund Status Lifecycle**
+
+`Pending → Successful`
+
+`Pending → Failed`
+
+Successful and Failed are terminal statuses for the initial version.
+
+**Refund Database Design**
+- [ ] Refund model.
 - [ ] Refund-to-payment relationship.
+- [ ] Refund database migration.
+- [ ] Optional unique refund reference.
+- [ ] Refund reason and notes.
+
+**Refund Business Logic**
+- [ ] Only successful payments can be refunded.
 - [ ] Full refund support.
 - [ ] Partial refund support.
-- [ ] Refund amount validation.
-- [ ] Prevention of duplicate and excessive refunds.
-- [ ] Refund status lifecycle.
-- [ ] Refund approval workflow.
+- [ ] Multiple partial refunds against one payment.
+- [ ] Refund amount must be greater than zero.
+- [ ] Prevent total Pending and Successful refunds from exceeding the original payment amount.
+- [ ] Failed refunds release the reserved refundable amount.
+- [ ] Successful refunds count toward the completed refunded amount.
 - [ ] Database row locking and transaction safety.
-- [ ] Refund history and audit trail.
+- [ ] Preserve original payment records.
+- [ ] No physical deletion of refund records.
+- [ ] Update invoice payment summary calculations to account for successful refunds.
+
+**Refund Backend**
+- [ ] Refund schemas.
+- [ ] Refund service layer.
+- [ ] Refund creation API.
+- [ ] Refund listing API with pagination.
+- [ ] Refund retrieval API.
+- [ ] Payment refund history API.
+- [ ] Refund status update API.
 - [ ] Refund RBAC.
+- [ ] Refund history and audit information.
 - [ ] Refund API testing.
-- [ ] Refund frontend interface.
-- [ ] Refund integration with Notification Management.
+
+**Refund Frontend**
+- [ ] Refund management interface.
+- [ ] Refund creation interface.
+- [ ] Refund details view.
+- [ ] Refund history.
+- [ ] Refund status display.
+- [ ] Refund status update interface.
+- [ ] Role-based refund actions.
+- [ ] Refund frontend API integration.
+- [ ] Frontend build and manual verification.
+
+**Notification Integration**
+- [ ] Refund created notification.
+- [ ] Refund successful notification.
+- [ ] Refund failed notification.
+
+**Initial API Design**
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/refunds/` | Create refund |
+| GET | `/refunds/` | List refunds |
+| GET | `/refunds/{refund_id}` | Retrieve refund |
+| GET | `/refunds/payment/{payment_id}` | Retrieve refunds for a payment |
+| PATCH | `/refunds/{refund_id}/status` | Update refund status |
+
+**Initial RBAC Design**
+- Admin and Billing Staff: Create refunds and update refund status.
+- Admin, Billing Staff, and Support Staff: View refund records.
+- No physical refund deletion.
+
+**Important Financial Rule:** Pending refunds reserve part of the refundable amount. Successful refunds count as completed refunds. Failed refunds release the reserved amount. All refund amount checks must be transaction-safe to prevent concurrent over-refunds.
 
 ### Phase 5: Customer Portal
 
@@ -590,9 +731,10 @@ Tasks:
 - [x] Payment API testing.
 - [x] Dispute API testing.
 - [x] Payment and dispute frontend manual verification.
+- [x] Latest confirmed backend full-suite result: 158 passing tests.
 - [ ] Additional backend unit and API testing for future modules.
 - [ ] Invoice and payment integration testing.
-- [ ] Notification delivery and retry testing.
+- [ ] Notification delivery and retry testing with configured SMTP.
 - [ ] Refund transaction testing.
 - [ ] Frontend automated testing.
 - [ ] Agent workflow testing.
@@ -620,6 +762,10 @@ User Request → Authentication and Authorization → Supervisor Agent → Speci
 
 Business Event → Notification Service → Email Service → Customer
 
+**Refund Architecture**
+
+Successful Payment → Refund Record → Pending Status → Manual Processing → Successful / Failed
+
 **Data Layer**
 
 PostgreSQL + SQLAlchemy + Alembic + pgvector
@@ -644,19 +790,22 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ## 6. Current Development Priorities
 
-1. Implement Notification Management backend and email integration.
-2. Complete automatic access-token refresh verification.
-3. Complete nested URL navigation, pagination, search, and filter synchronization.
-4. Complete remaining dashboard UI.
-5. Implement Refund Management.
-6. Build a separate Customer Portal.
-7. Implement Credit Transaction Management.
-8. Implement subscription and usage tracking.
-9. Build the RAG pipeline.
-10. Develop and orchestrate specialized AI agents.
-11. Implement secure financial approval workflows.
-12. Integrate Langfuse observability.
-13. Complete end-to-end testing and deployment.
+1. Implement Refund Management backend.
+2. Implement refund API endpoints and role permissions.
+3. Integrate refund events with Notification Management.
+4. Implement Refund Management frontend.
+5. Build a separate Customer Portal.
+6. Configure SMTP credentials and verify real email delivery.
+7. Complete automatic access-token refresh verification.
+8. Complete nested URL navigation, pagination, search, and filter synchronization.
+9. Complete remaining dashboard UI.
+10. Implement Credit Transaction Management.
+11. Implement subscription and usage tracking.
+12. Build the RAG pipeline.
+13. Develop and orchestrate specialized AI agents.
+14. Implement secure financial approval workflows.
+15. Integrate Langfuse observability.
+16. Complete end-to-end testing and deployment.
 
 ---
 
@@ -670,8 +819,8 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Invoice Management | Completed | Completed | Completed |
 | Payment Management | Completed | Completed | Completed |
 | Dispute Management | Completed | Completed | Completed |
-| Notification Management | Planned | Planned | Planned |
-| Refund Management | Planned | Planned | Planned |
+| Notification Management | Completed | Completed | 158-test full-suite result confirmed |
+| Refund Management | Design finalized; pending | Planned | Planned |
 | Customer Portal | Planned | Planned | Planned |
 | Credit Management | Planned | Planned | Planned |
 | Subscription Management | Planned | Planned | Planned |
