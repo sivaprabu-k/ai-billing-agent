@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   Zap,
   MessageSquareWarning,
+  RotateCcw,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -34,6 +35,7 @@ const navigationItems = [
       { label: "Charges", icon: Receipt },
       { label: "Invoices", icon: FileText },
       { label: "Payments", icon: CreditCard },
+      { label: "Refunds", icon: RotateCcw },
       { label: "Disputes", icon: MessageSquareWarning },
     ],
   },
