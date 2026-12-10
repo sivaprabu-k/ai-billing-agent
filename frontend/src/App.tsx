@@ -6,6 +6,7 @@ import Invoices from "./pages/Invoices";
 import Login from "./pages/Login";
 import Payments from "./pages/Payments";
 import Disputes from "./pages/Disputes";
+import Refunds from "./pages/Refunds";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
 const getPageFromPath = (pathname: string): string => {
@@ -20,6 +21,7 @@ const getPageFromPath = (pathname: string): string => {
     charges: "Charges",
     invoices: "Invoices",
     payments: "Payments",
+    refunds: "Refunds",
     disputes: "Disputes",
     "ai-assistant": "AI Assistant",
     approvals: "Approvals",
@@ -91,6 +93,8 @@ function AppContent() {
         <Invoices />
       ) : activePage === "Payments" ? (
         <Payments />
+      ) : activePage === "Refunds" ? (
+        <Refunds />
       ) : activePage === "Disputes" ? (
         <Disputes />
       ) : (
