@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.models import User, UserSession
+from app.models import User, UserSession, Customer, CustomerSession
 from app.utils.security import decode_access_token
 
 
@@ -66,6 +66,68 @@ def get_current_user(
         raise unauthorized_error
 
     return user
+
+
+def get_current_customer(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Customer:
+
+    unauthorized_error = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired authentication credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    if credentials is None:
+        raise unauthorized_error
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+
+        customer_id = int(payload["sub"])
+        session_id = UUID(payload["sid"])
+
+    except (
+        jwt.InvalidTokenError,
+        ValueError,
+        KeyError,
+        TypeError,
+    ):
+        raise unauthorized_error
+
+    customer_session = (
+        db.query(CustomerSession)
+        .filter(
+            CustomerSession.id == session_id,
+            CustomerSession.customer_id == customer_id,
+        )
+        .first()
+    )
+
+    if not customer_session:
+        raise unauthorized_error
+
+    if customer_session.revoked_at is not None:
+        raise unauthorized_error
+
+    if customer_session.expires_at <= datetime.now(timezone.utc):
+        raise unauthorized_error
+
+    customer = (
+        db.query(Customer)
+        .filter(Customer.id == customer_id)
+        .first()
+    )
+
+    if (
+        not customer
+        or customer.status != "Active"
+        or not customer.is_email_verified
+    ):
+        raise unauthorized_error
+
+    return customer
 
 
 def require_role(*allowed_roles: str):

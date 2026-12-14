@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from pwdlib import PasswordHash
 from app.config import settings
+import secrets
 
 
 password_hash = PasswordHash.recommended()
@@ -97,3 +98,15 @@ def decode_refresh_token(token: str) -> dict:
 
 def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def generate_email_verification_token() -> str:
+    """Generate a cryptographically secure verification token."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_email_verification_token(token: str) -> str:
+    """Hash the email verification token using SHA-256."""
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()

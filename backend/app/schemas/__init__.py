@@ -16,6 +16,7 @@ from app.schemas.auth import (
 
 from app.schemas.customer import (
     CustomerCreate,
+    CustomerRegister,
     CustomerUpdate,
     CustomerResponse,
     CustomerSummaryResponse,
@@ -84,6 +85,7 @@ __all__ = [
     "RefreshTokenRequest",
     "PasswordChangeRequest",
     "CustomerCreate",
+    "CustomerRegister",
     "CustomerUpdate",
     "CustomerResponse",
     "CustomerPagination",

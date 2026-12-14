@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
     SMTP_TIMEOUT_SECONDS: int = 10
 
+    # Customer Email Verification
+    CUSTOMER_PORTAL_URL: str = "http://localhost:5173"
+    EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS: int = 24
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
