@@ -1,7 +1,7 @@
 from typing import Literal
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import require_role
+from app.api.dependencies import get_current_customer, require_role
 from app.db.database import get_db
 from app.models import User
 from app.schemas import (
@@ -26,6 +26,11 @@ from app.services.dispute_service import (
     get_dispute_history,
 )
 from app.utils.response import global_response_format
+from app.models.customer import Customer
+from app.services.customer_dispute_service import(
+    get_customer_dispute_by_id,
+    get_customer_disputes
+) 
 
 
 router = APIRouter(
@@ -419,6 +424,104 @@ def get_dispute_history_endpoint(
             data={},
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             status_message="Failed to retrieve dispute history",
+        )
+
+
+@router.get(
+    "/customer",
+    status_code=status.HTTP_200_OK,
+)
+def get_my_disputes_endpoint(
+    page: int = 1,
+    limit: int = 10,
+    dispute_status: str | None = None,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = get_customer_disputes(
+            db=db,
+            customer_id=current_customer.id,
+            page=page,
+            limit=limit,
+            status=dispute_status,
+        )
+
+        dispute_responses = [
+            DisputeResponse.model_validate(dispute).model_dump(
+                mode="json"
+            )
+            for dispute in result["items"]
+        ]
+
+        return global_response_format(
+            status_value=True,
+            data={
+                "items": dispute_responses,
+                "pagination": result["pagination"],
+            },
+            status_code=status.HTTP_200_OK,
+            status_message="Customer disputes retrieved successfully",
+        )
+
+    except ValueError as exc:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_400_BAD_REQUEST,
+            status_message=str(exc),
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer disputes",
+        )
+
+
+@router.get(
+    "/customer/{dispute_id}",
+    status_code=status.HTTP_200_OK,
+)
+def get_my_dispute_details_endpoint(
+    dispute_id: int,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        dispute = get_customer_dispute_by_id(
+            db=db,
+            customer_id=current_customer.id,
+            dispute_id=dispute_id,
+        )
+
+        if dispute is None:
+            return global_response_format(
+                status_value=False,
+                data={},
+                status_code=status.HTTP_404_NOT_FOUND,
+                status_message="Dispute not found",
+            )
+
+        dispute_response = DisputeResponse.model_validate(
+            dispute
+        ).model_dump(mode="json")
+
+        return global_response_format(
+            status_value=True,
+            data=dispute_response,
+            status_code=status.HTTP_200_OK,
+            status_message="Customer dispute details retrieved successfully",
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer dispute",
         )
 
 

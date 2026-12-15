@@ -73,6 +73,13 @@ from app.schemas.refund import (
     RefundListResponse,
 )
 
+from app.schemas.customer_dashboard import (
+    CustomerDashboardSummary,
+    RecentInvoiceResponse,
+    RecentPaymentResponse,
+    CustomerDashboardResponse,
+)
+
 __all__ = [
     "UserCreate",
     "UserLogin",
@@ -122,4 +129,8 @@ __all__ = [
     "RefundResponse",
     "RefundPagination",
     "RefundListResponse",
+    "CustomerDashboardSummary",
+    "RecentInvoiceResponse",
+    "RecentPaymentResponse",
+    "CustomerDashboardResponse",
 ]
