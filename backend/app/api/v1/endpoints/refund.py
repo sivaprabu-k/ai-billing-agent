@@ -1,7 +1,7 @@
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import require_role
+from app.api.dependencies import get_current_customer, require_role
 from app.db.database import get_db
 from app.models import User
 from app.schemas import (
@@ -18,7 +18,11 @@ from app.services.refund_service import (
     get_payment_refunds,
 )
 from app.utils.response import global_response_format
-
+from app.services.customer_refund_service import(
+    get_customer_refunds,
+    get_customer_refund_by_id,
+)
+from app.models.customer import Customer
 
 router = APIRouter(
     prefix="/refunds",
@@ -247,6 +251,98 @@ def update_refund_status_endpoint(
             data={},
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             status_message="Refund status update failed",
+        )
+
+
+@router.get("/customer", status_code=status.HTTP_200_OK,)
+def get_my_refunds_endpoint(
+    page: int = 1,
+    limit: int = 10,
+    refund_status: str | None = None,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = get_customer_refunds(
+            db=db,
+            customer_id=current_customer.id,
+            page=page,
+            limit=limit,
+            status=refund_status,
+        )
+
+        refund_responses = [
+            RefundResponse.model_validate(refund).model_dump(
+                mode="json"
+            )
+            for refund in result["items"]
+        ]
+
+        return global_response_format(
+            status_value=True,
+            data={
+                "items": refund_responses,
+                "pagination": result["pagination"],
+            },
+            status_code=status.HTTP_200_OK,
+            status_message="Customer refunds retrieved successfully",
+        )
+
+    except ValueError as exc:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_400_BAD_REQUEST,
+            status_message=str(exc),
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer refunds",
+        )
+
+
+@router.get("/customer/{refund_id}", status_code=status.HTTP_200_OK,)
+def get_my_refund_details_endpoint(
+    refund_id: int,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        refund = get_customer_refund_by_id(
+            db=db,
+            customer_id=current_customer.id,
+            refund_id=refund_id,
+        )
+
+        if refund is None:
+            return global_response_format(
+                status_value=False,
+                data={},
+                status_code=status.HTTP_404_NOT_FOUND,
+                status_message="Refund not found",
+            )
+
+        refund_response = RefundResponse.model_validate(
+            refund
+        ).model_dump(mode="json")
+
+        return global_response_format(
+            status_value=True,
+            data=refund_response,
+            status_code=status.HTTP_200_OK,
+            status_message="Customer refund details retrieved successfully",
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer refund",
         )
 
 

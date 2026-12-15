@@ -11,6 +11,9 @@ from app.schemas import (
     CustomerUpdate,
     CustomerResponse,
     CustomerListResponse,
+    CustomerDashboardResponse,
+    RefundResponse,
+    DisputeResponse,
 )
 from app.services.customer_service import (
     create_customer,
@@ -36,7 +39,11 @@ from app.api.dependencies import (
 )
 from app.models import Customer
 from app.utils.security import decode_access_token
-
+from app.services.customer_dashboard_service import get_customer_dashboard
+from app.services.customer_dispute_service import (
+    get_customer_disputes,
+    get_customer_dispute_by_id,
+)
 
 router = APIRouter(
     prefix="/customers",
@@ -250,6 +257,50 @@ def customer_logout(
             status_message="Customer logout failed",
         )
 
+
+@router.get("/me", status_code=status.HTTP_200_OK)
+def get_my_customer_profile(
+    current_customer: Customer = Depends(get_current_customer),
+):
+    customer_response = CustomerResponse.model_validate(current_customer)
+
+    return global_response_format(
+        status_value=True,
+        data=customer_response.model_dump(mode="json"),
+        status_code=status.HTTP_200_OK,
+        status_message="Customer profile retrieved successfully",
+    )
+
+
+@router.get("/dashboard", status_code=status.HTTP_200_OK)
+def get_customer_dashboard_endpoint(
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = get_customer_dashboard(
+            db=db,
+            customer_id=current_customer.id,
+        )
+
+        dashboard_response = CustomerDashboardResponse.model_validate(
+            result
+        )
+
+        return global_response_format(
+            status_value=True,
+            data=dashboard_response.model_dump(mode="json"),
+            status_code=status.HTTP_200_OK,
+            status_message="Customer dashboard retrieved successfully",
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer dashboard",
+        )
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_customer_endpoint(

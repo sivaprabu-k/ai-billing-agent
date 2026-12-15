@@ -1,7 +1,7 @@
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.api.dependencies import require_role
+from app.api.dependencies import get_current_customer, require_role
 from app.db.database import get_db
 from app.models import User
 from app.schemas import (
@@ -22,7 +22,12 @@ from app.services.invoice_service import (
     delete_invoice,
     issue_invoice,
 )
+from app.services.customer_invoice_service import (
+    get_customer_invoices,
+    get_customer_invoice_by_id,
+)
 from app.utils.response import global_response_format
+from app.models.customer import Customer
 
 
 router = APIRouter(
@@ -126,6 +131,102 @@ def get_invoices_endpoint(
             data={},
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             status_message="Failed to retrieve invoices",
+        )
+
+
+
+@router.get("/customer", status_code=status.HTTP_200_OK)
+def get_my_invoices_endpoint(
+    page: int = 1,
+    limit: int = 10,
+    invoice_status: str | None = None,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = get_customer_invoices(
+            db=db,
+            customer_id=current_customer.id,
+            page=page,
+            limit=limit,
+            status=invoice_status,
+        )
+
+        invoice_responses = [
+            InvoiceResponse.model_validate(invoice).model_dump(
+                mode="json"
+            )
+            for invoice in result["items"]
+        ]
+
+        return global_response_format(
+            status_value=True,
+            data={
+                "items": invoice_responses,
+                "pagination": result["pagination"],
+            },
+            status_code=status.HTTP_200_OK,
+            status_message="Customer invoices retrieved successfully",
+        )
+
+    except ValueError as exc:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_400_BAD_REQUEST,
+            status_message=str(exc),
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer invoices",
+        )
+
+
+@router.get(
+    "/customer/{invoice_id}",
+    status_code=status.HTTP_200_OK,
+)
+def get_my_invoice_details_endpoint(
+    invoice_id: int,
+    current_customer: Customer = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+):
+    try:
+        invoice = get_customer_invoice_by_id(
+            db=db,
+            customer_id=current_customer.id,
+            invoice_id=invoice_id,
+        )
+
+        if invoice is None:
+            return global_response_format(
+                status_value=False,
+                data={},
+                status_code=status.HTTP_404_NOT_FOUND,
+                status_message="Invoice not found",
+            )
+
+        invoice_response = InvoiceResponse.model_validate(
+            invoice
+        ).model_dump(mode="json")
+
+        return global_response_format(
+            status_value=True,
+            data=invoice_response,
+            status_code=status.HTTP_200_OK,
+            status_message="Customer invoice details retrieved successfully",
+        )
+
+    except RuntimeError:
+        return global_response_format(
+            status_value=False,
+            data={},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_message="Failed to retrieve customer invoice",
         )
 
 
