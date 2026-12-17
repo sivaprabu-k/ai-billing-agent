@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,12 @@ test_engine = create_engine(
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """Create test tables before running tests and remove them afterward."""
+
+    with test_engine.begin() as connection:
+        connection.execute(
+            text("CREATE EXTENSION IF NOT EXISTS vector")
+        )
+
     Base.metadata.create_all(bind=test_engine)
 
     yield
