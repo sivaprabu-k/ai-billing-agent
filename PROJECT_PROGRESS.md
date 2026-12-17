@@ -3,6 +3,8 @@
 
 **Project Status:** In Development
 
+**Current AI Development Branch:** `feature/rag-pipeline` (tracking `origin/feature/rag-pipeline`). SMTP configuration is deferred.
+
 ---
 
 ## 1. Project Overview
@@ -41,7 +43,7 @@ The initial release is designed as a single-company application with internal us
 | Orchestration | LangGraph | Planned |
 | Vector Search | pgvector | Available; integration planned |
 | Observability | Langfuse | Planned |
-| Email Notifications | SMTP / Email Provider | Integrated; SMTP configuration pending |
+| Email Notifications | SMTP / Email Provider | Email service implemented; provider credentials and delivery verification pending |
 
 ---
 
@@ -230,11 +232,20 @@ The initial release is designed as a single-company application with internal us
 - [x] Notification retry workflow verification.
 - [x] Notification frontend merged into `dev`.
 
-**Pending Notification Configuration**
+**Pending Notification Configuration — On Hold**
 - [ ] Configure actual SMTP provider credentials.
 - [ ] Verify real email delivery.
 - [ ] Verify Open Email with a Sent notification.
 - [ ] Verify delivery using the configured email provider.
+
+**SMTP Work Plan — Deferred**
+- [ ] Configure Gmail SMTP credentials through environment variables.
+- [ ] Verify customer email verification delivery end to end.
+- [ ] Verify notification delivery and retry behavior with the configured provider.
+
+**Current Decision:** SMTP configuration is intentionally on hold. No provider credentials have been configured, and no real email delivery testing has been performed. Resume this work only when explicitly requested.
+
+**Security:** Keep SMTP credentials in environment variables; never commit secrets to Git.
 
 **Important:** SMTP credentials must remain in environment variables and must never be committed to Git. A notification marked Sent indicates that the SMTP server accepted the message, not guaranteed inbox delivery.
 
@@ -538,7 +549,7 @@ Tasks:
 - [x] Loading, error, and empty states.
 - [x] Frontend build and manual verification.
 
-**Pending Configuration**
+**Pending Configuration — On Hold**
 - [ ] Configure SMTP provider credentials.
 - [ ] Verify actual email delivery.
 - [ ] Verify email delivery and retry behavior with a configured SMTP provider.
@@ -630,24 +641,41 @@ Successful and Failed are terminal statuses for the initial version.
 
 ### Phase 5: Customer Portal
 
+<badge color="success">Backend APIs implemented and manually verified; automated tests deferred</badge>
+
 **Separate Customer-Facing Application**
 
-- [ ] Customer authentication and login.
-- [ ] Secure customer-level authorization.
-- [ ] Customer dashboard.
-- [ ] View issued invoices.
+**Customer Authentication and Profile**
+- [x] Customer registration API.
+- [x] Email verification token generation and verification endpoint.
+- [x] Customer login, access-token refresh, and logout APIs.
+- [x] Separate customer session and authentication validation.
+- [x] Customer profile (`/customers/me`) API.
+- [x] Staff/customer authentication separation.
+
+**Customer Dashboard and Read APIs**
+- [x] Customer dashboard API with billing summary and recent activity.
+- [x] Customer invoice list and detail APIs.
+- [x] Customer payment list and detail APIs.
+- [x] Customer refund list and detail APIs.
+- [x] Customer dispute list and detail APIs.
+- [x] Customer notification list and detail APIs.
+- [x] Customer-level ownership filtering across resource APIs.
+- [x] Manual Swagger verification of customer portal endpoints.
+- [x] Cross-customer ownership checks.
+- [ ] Dedicated automated customer portal API tests (deferred until after SMTP configuration).
+
+**Remaining Customer Portal Work**
+- [ ] Configure SMTP provider credentials and verify customer email verification delivery (deferred; currently on hold).
+- [ ] Build the customer portal frontend.
 - [ ] Download invoice PDF.
-- [ ] View outstanding balances and due dates.
-- [ ] View payment history.
 - [ ] Online payment integration (future enhancement).
-- [ ] View dispute history.
-- [ ] Submit a new dispute.
-- [ ] View refund status.
 - [ ] Customer notification preferences.
-- [ ] Customer portal API testing.
 - [ ] Customer portal frontend testing.
 
-**Important Architecture Decision:** Keep the existing Admin, Billing Staff, and Support Staff application as the internal staff portal. Customer access should be separated through customer-level authorization and must never expose another customer's invoices, payments, or disputes.
+**Branch:** `feature/customer-portal-apis` (customer portal backend implementation).
+
+**Important Architecture Decision:** Keep the existing Admin, Billing Staff, and Support Staff application as the internal staff portal. Customer access is separated through customer-level authorization and must never expose another customer's invoices, payments, or disputes.
 
 ### Phase 6: Credit Management and Additional Billing Features
 
@@ -672,6 +700,10 @@ Successful and Failed are terminal statuses for the initial version.
 
 ### Phase 7: RAG Implementation
 
+**Current Branch:** `feature/rag-pipeline`
+
+**Status:** Branch created and pushed to `origin/feature/rag-pipeline`; implementation work is the current development focus.
+
 - [ ] Billing policy document management.
 - [ ] Document ingestion.
 - [ ] PDF and DOCX text extraction.
@@ -686,6 +718,8 @@ Successful and Failed are terminal statuses for the initial version.
 - [ ] RAG evaluation.
 
 ### Phase 8: Multi-Agent Development
+
+**Status:** Planned next phase, to build on the RAG pipeline and integrate the Policy Research Agent with policy retrieval.
 
 - [ ] Payment Verification Agent.
 - [ ] Policy Research Agent.
@@ -727,17 +761,19 @@ Successful and Failed are terminal statuses for the initial version.
 ### Phase 11: Testing and Deployment
 
 - [x] Initial backend testing for application setup, authentication, users, and RBAC.
-- [x] Customer API testing.
+- [x] Internal staff customer API testing.
 - [x] Invoice API testing.
 - [x] Invoice issuance testing.
 - [x] Payment API testing.
 - [x] Dispute API testing.
 - [x] Payment and dispute frontend manual verification.
-- [x] Latest confirmed backend full-suite result: 158 passing tests.
+- [x] Latest confirmed existing backend full-suite result: 210 passing tests.
+- [x] Refund backend API and business-logic testing (36 refund tests passed).
+- [x] Customer portal APIs manually verified, including cross-customer ownership checks.
+- [ ] Dedicated automated customer portal API tests (planned after SMTP configuration).
 - [ ] Additional backend unit and API testing for future modules.
 - [ ] Invoice and payment integration testing.
 - [ ] Notification delivery and retry testing with configured SMTP.
-- [x] Refund backend API and business-logic testing (36 refund tests passed).
 - [ ] Frontend automated testing.
 - [ ] Agent workflow testing.
 - [ ] RAG evaluation.
@@ -792,18 +828,18 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ## 6. Current Development Priorities
 
-1. Integrate refund-created, refund-successful, and refund-failed events with Notification Management.
-2. Build a separate Customer Portal.
-3. Configure SMTP credentials and verify real email delivery.
-4. Complete automatic access-token refresh verification.
-5. Complete nested URL navigation, pagination, search, and filter synchronization.
-6. Complete remaining dashboard UI.
-7. Implement Credit Transaction Management.
-8. Implement subscription and usage tracking.
-9. Build the RAG pipeline.
-10. Develop and orchestrate specialized AI agents.
-11. Implement secure financial approval workflows.
-12. Integrate Langfuse observability.
+1. Implement the RAG pipeline on `feature/rag-pipeline`, starting with policy document ingestion, extraction, chunking, embeddings, and pgvector storage.
+2. Implement and evaluate semantic, hybrid, and metadata-filtered policy retrieval with citations.
+3. Integrate the RAG pipeline into the Policy Research Agent.
+4. Design and implement the LangGraph multi-agent workflow, shared state, routing, and specialized agents.
+5. Add agent tool authorization, guardrails, retries, and failure handling.
+6. Add RAG and agent evaluations, then integrate Langfuse observability.
+7. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
+8. Write dedicated automated tests for the customer portal APIs.
+9. Build the separate Customer Portal frontend.
+10. Integrate refund-created, refund-successful, and refund-failed events with Notification Management.
+11. Complete automatic access-token refresh verification and remaining frontend navigation work.
+12. Implement Credit Transaction Management and subscription/usage tracking.
 13. Complete end-to-end testing and deployment.
 
 ---
@@ -820,10 +856,10 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Dispute Management | Completed | Completed | Completed |
 | Notification Management | Completed | Completed | Included in 210-test full-suite result |
 | Refund Management | Completed | Completed | 36 refund tests passed; manual workflow verified |
-| Customer Portal | Planned | Planned | Planned |
+| Customer Portal | Backend APIs implemented; SMTP configuration deferred | Planned | Manual API verification completed; dedicated automated tests deferred |
 | Credit Management | Planned | Planned | Planned |
 | Subscription Management | Planned | Planned | Planned |
-| RAG | Planned | — | Planned |
+| RAG | Branch created; implementation starting | — | Planned |
 | Multi-Agent System | Planned | Planned | Planned |
 | Observability | Planned | — | Planned |
 | Deployment | Planned | Planned | Planned |

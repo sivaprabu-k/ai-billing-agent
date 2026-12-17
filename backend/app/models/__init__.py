@@ -11,13 +11,15 @@ from app.models.refund import Refund
 from app.models.dispute import Dispute
 from app.models.dispute_history import DisputeHistory
 from app.models.notification import Notification
+from app.models.policy_document import PolicyDocument
+from app.models.policy_chunk import PolicyChunk
 
 __all__ = [
     "User",
     "UserSession",
     "CustomerSession",
     "Customer",
-    "CustomerEmailVerification"
+    "CustomerEmailVerification",
     "Role",
     "Invoice",
     "InvoiceItem",
@@ -26,4 +28,6 @@ __all__ = [
     "Dispute",
     "DisputeHistory",
     "Notification",
+    "PolicyDocument",
+    "PolicyChunk",
 ]
