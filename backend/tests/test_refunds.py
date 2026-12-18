@@ -1,5 +1,6 @@
 import pytest
 from app.models import Invoice, Payment
+from datetime import date, timedelta
 
 
 def create_test_customer(client, headers):
@@ -20,12 +21,14 @@ def create_test_customer(client, headers):
 def create_test_invoice(client, headers):
     customer = create_test_customer(client, headers)
 
+    today = date.today()
+
     response = client.post(
         "/api/v1/invoices/",
         json={
             "customer_id": customer["id"],
-            "invoice_date": "2026-11-27",
-            "due_date": "2026-12-15",
+            "invoice_date": today.isoformat(),
+            "due_date": (today + timedelta(days=30)).isoformat(),
             "notes": "Refund API test",
             "items": [
                 {
