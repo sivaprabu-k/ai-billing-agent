@@ -120,9 +120,28 @@ function Login() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-xs text-gray-500">
-          AI Billing & Dispute Resolution System
-        </p>
+        
+        <div className="mt-8 border-t border-white/10 pt-6 text-center">
+          <p className="text-xs text-gray-500">
+            AI Billing & Dispute Resolution System
+          </p>
+
+          <p className="mt-4 text-sm text-gray-400">
+            Are you a customer?
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              window.history.pushState({}, "", "/customer/login");
+              window.dispatchEvent(new PopStateEvent("popstate"));
+            }}
+            className="mt-2 text-sm font-semibold text-purple-400 transition hover:text-purple-300"
+          >
+            Access Customer Portal →
+          </button>
+        </div>
+
       </div>
     </div>
   );
