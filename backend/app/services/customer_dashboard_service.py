@@ -7,11 +7,13 @@ from app.models import (
     Payment,
     Dispute,
 )
+from app.services.payment_service import get_invoice_net_paid
 
 def get_customer_dashboard(
     db: Session,
     customer_id: int,
 ) -> dict:
+    """Retrieve dashboard information for a specific customer."""
 
     try:
         invoices = (
@@ -37,42 +39,26 @@ def get_customer_dashboard(
             )
         )
 
-        total_amount_paid = (
-            db.query(
-                func.coalesce(func.sum(Payment.amount), 0)
+        # Calculate net paid amounts after successful refunds.
+        invoice_net_paid = {
+            invoice.id: get_invoice_net_paid(
+                db=db,
+                invoice_id=invoice.id,
             )
-            .join(Invoice, Payment.invoice_id == Invoice.id)
-            .filter(
-                Invoice.customer_id == customer_id,
-                Payment.status == "Successful",
-            )
-            .scalar()
-        ) or Decimal("0.00")
-
-        payments_by_invoice = (
-            db.query(
-                Payment.invoice_id,
-                func.sum(Payment.amount).label("total_paid"),
-            )
-            .join(Invoice, Payment.invoice_id == Invoice.id)
-            .filter(
-                Invoice.customer_id == customer_id,
-                Payment.status == "Successful",
-            )
-            .group_by(Payment.invoice_id)
-            .all()
-        )
-
-        paid_amounts = {
-            invoice_id: total_paid
-            for invoice_id, total_paid in payments_by_invoice
+            for invoice in invoices
         }
 
+        total_amount_paid = sum(
+            invoice_net_paid.values(),
+            Decimal("0.00"),
+        )
+
+        # Calculate outstanding balance using net payments.
         outstanding_balance = sum(
             (
                 max(
                     invoice.total_amount
-                    - paid_amounts.get(invoice.id, Decimal("0.00")),
+                    - invoice_net_paid[invoice.id],
                     Decimal("0.00"),
                 )
                 for invoice in invoices
@@ -91,8 +77,13 @@ def get_customer_dashboard(
 
         customer_payment_ids = (
             db.query(Payment.id)
-            .join(Invoice, Payment.invoice_id == Invoice.id)
-            .filter(Invoice.customer_id == customer_id)
+            .join(
+                Invoice,
+                Payment.invoice_id == Invoice.id,
+            )
+            .filter(
+                Invoice.customer_id == customer_id
+            )
             .subquery()
         )
 
@@ -102,8 +93,12 @@ def get_customer_dashboard(
             )
             .filter(
                 or_(
-                    Dispute.invoice_id.in_(customer_invoice_ids),
-                    Dispute.payment_id.in_(customer_payment_ids),
+                    Dispute.invoice_id.in_(
+                        customer_invoice_ids
+                    ),
+                    Dispute.payment_id.in_(
+                        customer_payment_ids
+                    ),
                 )
             )
             .scalar()
@@ -111,7 +106,9 @@ def get_customer_dashboard(
 
         recent_invoices = (
             db.query(Invoice)
-            .filter(Invoice.customer_id == customer_id)
+            .filter(
+                Invoice.customer_id == customer_id
+            )
             .order_by(
                 Invoice.invoice_date.desc(),
                 Invoice.id.desc(),
@@ -132,10 +129,21 @@ def get_customer_dashboard(
         ]
 
         recent_payments = (
-            db.query(Payment, Invoice.invoice_number)
-            .join(Invoice, Payment.invoice_id == Invoice.id)
-            .filter(Invoice.customer_id == customer_id)
-            .order_by(Payment.payment_date.desc())
+            db.query(
+                Payment,
+                Invoice.invoice_number,
+            )
+            .join(
+                Invoice,
+                Payment.invoice_id == Invoice.id,
+            )
+            .filter(
+                Invoice.customer_id == customer_id
+            )
+            .order_by(
+                Payment.payment_date.desc(),
+                Payment.id.desc(),
+            )
             .limit(5)
             .all()
         )
@@ -166,4 +174,6 @@ def get_customer_dashboard(
 
     except SQLAlchemyError as exc:
         db.rollback()
-        raise RuntimeError("Failed to retrieve customer dashboard") from exc
+        raise RuntimeError(
+            "Failed to retrieve customer dashboard"
+        ) from exc
