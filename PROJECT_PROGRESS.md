@@ -1,13 +1,17 @@
 # PROJECT PROGRESS
 ## Autonomous AI Billing & Dispute Resolution System
 
-**Project Status:** In Development
+**Project Status:** In Development  
+**Primary Development Focus:** Multi-Agent System  
+**Integration Branch:** `dev`  
+**Latest Completed Feature:** Payment Verification Agent  
+**Next Development Branch:** `feature/policy-research-agent`
 
-**Primary Development Focus:** Multi-Agent System
+**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, initial Supervisor workflow, and Payment Verification Agent have been implemented and merged into `dev`.
 
-**Integration Branch:** `dev`
+The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified.
 
-**Current Development Direction:** The shared agent state, intent classifier, input/output guardrails, and initial LangGraph Supervisor workflow have been implemented and merged into `dev`. The next implementation branch is `feature/payment-verification-agent`, to be created from the latest `dev`. Inspect the current Git branch and working-tree status before starting further changes.
+The next implementation phase is Policy Research Agent integration with the existing RAG pipeline.
 
 **Deferred:** SMTP configuration and real email delivery verification. Customer self-payment is also deferred.
 
@@ -21,7 +25,7 @@ The system investigates billing issues, retrieves relevant policies, analyzes in
 
 The initial release is designed as a single-company application with internal user roles and a separate customer portal. Multi-tenant SaaS support is a possible future enhancement.
 
-The AI system will use a Supervisor Agent to coordinate specialized agents for payment verification, policy research, billing analysis, dispute resolution, refunds, and notifications.
+The AI system uses a Supervisor Agent to coordinate specialized agents for payment verification, policy research, billing analysis, dispute resolution, refunds, and notifications.
 
 Financial operations must remain protected by backend authorization, transaction safety, idempotency, audit logging, and human approval where required.
 
@@ -48,10 +52,10 @@ Financial operations must remain protected by backend authorization, transaction
 | Testing | Pytest | Configured |
 | Coverage | Pytest-Cov | Configured |
 | HTTP Testing | HTTPX | Installed |
-| AI Model | Gemini | Integrated for RAG reranking; further agent integration planned |
-| AI Framework | LangChain | Available for AI development |
-| Orchestration | LangGraph 1.2.24 | Initial Supervisor workflow implemented; specialized agents pending |
-| Vector Search | pgvector | Integrated into RAG |
+| AI Model | Gemini | Integrated |
+| AI Framework | LangChain | Available |
+| Orchestration | LangGraph 1.2.24 | Supervisor and Payment Verification Agent integrated |
+| Vector Search | pgvector | Integrated |
 | Observability | Langfuse | Planned |
 | Email Notifications | Python SMTP libraries | Implemented; provider configuration deferred |
 
@@ -62,106 +66,78 @@ Financial operations must remain protected by backend authorization, transaction
 ### Backend
 
 **Project Setup and Infrastructure**
-- [x] Backend project structure.
-- [x] FastAPI application setup.
+- [x] Backend project structure and FastAPI application.
 - [x] Database connection configuration.
 - [x] SQLAlchemy Base and TimestampMixin.
-- [x] Global response format.
-- [x] Global exception handlers.
-- [x] CORS configuration.
-- [x] API router integration.
+- [x] Global response format and exception handlers.
+- [x] CORS configuration and API router integration.
 - [x] Swagger API verification.
-- [x] Alembic initialization.
-- [x] Database migrations generated and applied.
+- [x] Alembic initialization and database migrations.
 
 **Authentication and User Management**
 - [x] User model and session model.
-- [x] Pydantic user and authentication schemas.
 - [x] Password hashing with Argon2.
 - [x] JWT access and refresh token generation.
-- [x] User login API.
-- [x] Refresh token API.
-- [x] Logout API.
-- [x] Change password API.
-- [x] Current user profile API.
-- [x] Update user profile API.
-- [x] User account deactivation (soft deletion).
-- [x] Authentication dependencies.
-- [x] Session validation and token verification.
+- [x] Login, refresh, logout, and change password APIs.
+- [x] Current user profile and update APIs.
+- [x] User account deactivation.
+- [x] Authentication dependencies and session validation.
 
-**Role-Based Access Control (RBAC)**
-- [x] Role model and database migration.
-- [x] Admin role.
-- [x] Billing Staff role.
-- [x] Support Staff role.
-- [x] Role schemas and services.
-- [x] Role-based authorization dependency.
-- [x] Admin-only internal user creation.
-- [x] Admin-only user listing and retrieval.
-- [x] Admin user update and role assignment.
-- [x] Admin user deactivation.
-- [x] Self-account deactivation.
+**Role-Based Access Control**
+- [x] Admin, Billing Staff, and Support Staff roles.
+- [x] Role models, schemas, services, and migration.
+- [x] Role-based authorization dependencies.
+- [x] Admin-only user management.
+- [x] Role assignment and user deactivation.
 - [x] Protection against deactivating the last active Admin.
-- [x] Disabled public self-registration.
-- [x] Role-based authorization testing.
+- [x] Disabled public staff self-registration.
+- [x] RBAC testing.
 
 **Customer Management**
 - [x] Customer model and database migration.
-- [x] Customer schemas and service layer.
-- [x] Customer creation, listing, retrieval, update, and deactivation APIs.
-- [x] Pagination, search, and status filtering.
+- [x] Customer CRUD APIs.
+- [x] Search, filtering, and pagination.
 - [x] Customer endpoint RBAC integration.
-- [x] Customer API testing for all three roles.
+- [x] Customer API testing for all three staff roles.
 
 **Invoice Management**
 - [x] Invoice and invoice item models and migrations.
-- [x] Invoice schemas and service layer.
-- [x] Invoice creation, listing, retrieval, and update APIs.
-- [x] Invoice item creation, update, and deletion.
-- [x] Automatic subtotal and tax calculations.
-- [x] Decimal-based financial calculations and rounding.
+- [x] Invoice schemas, services, and APIs.
+- [x] Invoice creation, listing, retrieval, and update.
+- [x] Invoice item management.
+- [x] Subtotal, tax, and total calculations.
+- [x] Decimal-based financial calculations.
 - [x] Draft invoice validation.
-- [x] Invoice deletion (Admin-only, Draft invoices only).
+- [x] Draft-only update and deletion.
 - [x] Invoice issuance API.
-- [x] Invoice status transition from Draft to Issued.
-- [x] Database row locking during invoice issuance.
-- [x] Protection against modifying issued invoices.
-- [x] Invoice endpoint RBAC integration.
-- [x] Invoice API testing.
+- [x] Row locking during invoice issuance.
+- [x] Issued invoice modification protection.
+- [x] Invoice RBAC and API testing.
 
 **Payment Management**
 - [x] Payment model and database migration.
 - [x] Payment-to-invoice relationship.
-- [x] Payment schemas and service layer.
-- [x] Payment recording, listing, and retrieval APIs.
+- [x] Payment schemas, services, and APIs.
+- [x] Payment recording, listing, and retrieval.
 - [x] Invoice payment history and summary APIs.
-- [x] Multiple partial payment support.
-- [x] Full payment handling.
+- [x] Partial and full payment support.
 - [x] Overpayment validation.
-- [x] Payment status handling.
-- [x] Automatic invoice status updates after successful payments.
-- [x] Database row locking to prevent concurrent overpayments.
+- [x] Automatic invoice status updates.
+- [x] Row locking to prevent concurrent overpayments.
 - [x] Duplicate payment reference validation.
-- [x] Decimal-based financial calculations.
-- [x] Immutable payment history (no update/delete endpoints).
-- [x] Payment endpoint RBAC integration.
-- [x] Payment API testing.
+- [x] Immutable payment history.
+- [x] Payment RBAC and API testing.
 - [x] Payment frontend integration and manual verification.
 - [x] Payment Management feature merged into `dev`.
 
 **Dispute Management**
 - [x] Dispute and dispute history models and migrations.
-- [x] Dispute schemas and service layer.
-- [x] Dispute creation, listing, retrieval, and status update APIs.
-- [x] Invoice-related and payment-related dispute support.
+- [x] Dispute schemas, services, and APIs.
+- [x] Invoice-related and payment-related disputes.
 - [x] Validation when both invoice and payment are provided.
-- [x] Customer information derived from invoice/payment relationships.
-- [x] Dispute status workflow: Open → Under Review → Resolved / Rejected.
-- [x] Dispute resolution and rejection APIs.
-- [x] Dispute comment functionality.
-- [x] Dispute history and audit timeline.
-- [x] User and role information in dispute history.
-- [x] Database row locking for dispute operations.
+- [x] Dispute workflow: Open → Under Review → Resolved / Rejected.
+- [x] Dispute comments and audit history.
+- [x] Database row locking.
 - [x] Role-based dispute permissions.
 - [x] Support Staff read/create/comment permissions.
 - [x] Dispute API testing.
@@ -169,312 +145,126 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Dispute Management feature merged into `dev`.
 
 **Notification Management**
-- [x] Notification model and database migration.
+- [x] Notification model and migration.
 - [x] Notification schemas and service layer.
 - [x] Email service using Python SMTP libraries.
-- [x] SMTP configuration settings added.
 - [x] Notification creation and persistence.
-- [x] Notification delivery status tracking.
-- [x] Pending, Sent, and Failed notification statuses.
-- [x] Notification retry handling and maximum retry limit.
-- [x] Notification listing, retrieval, creation, and retry APIs.
-- [x] Notification search, filtering, and pagination.
-- [x] Invoice Issued notification integration.
-- [x] Payment Successful notification integration.
-- [x] Dispute creation notification integration.
-- [x] Dispute status update notification integration.
-- [x] Dispute resolution and rejection notification integration.
-- [x] Notification errors do not roll back the primary business transaction.
-- [x] Admin and Billing Staff notification creation and retry permissions.
-- [x] Support Staff read-only notification access.
-- [x] Notification backend merged into `dev`.
+- [x] Pending, Sent, and Failed statuses.
+- [x] Retry handling and maximum retry limit.
+- [x] Notification APIs, search, filtering, and pagination.
+- [x] Invoice, payment, and dispute notification integrations.
+- [x] Notification failures do not roll back primary business transactions.
+- [x] Role-based notification permissions.
+- [x] Notification backend and frontend merged into `dev`.
+- [ ] SMTP provider configuration and actual email delivery verification — deferred.
 
 **Refund Management**
 - [x] Refund model and database migration.
 - [x] Refund-to-payment relationship.
-- [x] Refund reference, reason, notes, amount, date, and status fields.
-- [x] Only successful payments can be refunded.
 - [x] Full and partial refund support.
 - [x] Multiple partial refunds against one payment.
-- [x] Refund amount must be greater than zero.
+- [x] Refund amount and available-balance validation.
 - [x] Pending and Successful refunds reserve refundable balance.
-- [x] Failed refunds release reserved refundable balance.
+- [x] Failed refunds release reserved balance.
 - [x] Database row locking and transaction safety.
-- [x] Preserve original payment records; no payment update/delete endpoints.
-- [x] No physical deletion of refund records.
-- [x] Invoice payment calculations account for successful refunds.
-- [x] Recalculate invoice net paid and outstanding amounts after successful refunds.
-- [x] Refund creation, listing, retrieval, payment history, and status update APIs.
-- [x] Refund RBAC: Admin/Billing Staff create and update status; all roles can read.
-- [x] Refund backend tests (36 passed).
-- [x] Refund frontend page and workflows implemented.
-- [x] Refund frontend manually verified, including status updates and invoice recalculation.
+- [x] Preserve original payment records.
+- [x] Recalculate invoice net paid and outstanding balance after successful refunds.
+- [x] Refund creation, listing, retrieval, history, and status update APIs.
+- [x] Refund RBAC.
+- [x] Refund backend tests: 36 passed.
+- [x] Refund frontend implementation and manual verification.
 
 ### Initial Multi-Agent Foundation
 
-**Status:** Implemented and merged into `dev`. Specialized-agent execution remains pending.
+**Status:** Implemented and merged into `dev`.
 
-- [x] Shared LangGraph `AgentState` with typed agent results, evidence, errors, workflow status, and approval fields.
-- [x] Gemini-powered intent classifier using the existing Gemini client configuration.
+- [x] Shared LangGraph `AgentState`.
+- [x] Typed agent results, evidence, errors, workflow status, and approval fields.
+- [x] Gemini-powered intent classifier.
 - [x] Intent categories: `general_billing`, `billing_investigation`, and `out_of_scope`.
 - [x] Input guardrails for prompt injection, credential extraction, system introspection, SQL manipulation, bulk data extraction, and PII harvesting.
 - [x] Fail-closed behavior when intent classification fails.
 - [x] Output guardrails for response structure, workflow status, and evidence structure.
 - [x] Initial Supervisor input, deterministic planning, and output-validation nodes.
-- [x] Initial LangGraph `StateGraph` with conditional routing for blocked and accepted requests.
-- [x] Unit tests for shared state, intent classification, input/output guardrails, Supervisor nodes, and graph execution.
-- [x] Full backend test suite passed after implementation: **322 passed**.
-- [ ] Connect specialized agents and integrate the Supervisor output node after agent execution.
-- [ ] Add trusted evidence provenance and ownership checks; structural validation alone does not establish evidence authenticity.
-
----
-
-### Notification Frontend
-
-- [x] Notification TypeScript interfaces.
-- [x] Notification API service integration.
-- [x] Header notification bell integration.
-- [x] Notification dropdown.
-- [x] Display recent notifications.
-- [x] Notification type, subject, recipient, and message display.
-- [x] Notification delivery status display.
-- [x] Failed notification error display.
-- [x] Retry Email functionality.
-- [x] Role-based Retry Email visibility.
-- [x] Open Email functionality using a prefilled `mailto:` draft.
-- [x] Loading, error, and empty states.
-- [x] Frontend production build verification.
-- [x] Manual notification dropdown verification.
-- [x] Notification frontend merged into `dev`.
+- [x] Initial LangGraph StateGraph with conditional routing.
+- [x] Unit tests for shared state, intent classification, guardrails, Supervisor nodes, and graph execution.
+- [x] Full backend suite passed after initial Supervisor implementation: **322 passed**.
+- [x] Payment Verification Agent integrated with the Supervisor.
+- [x] Payment Verification Agent uses existing payment business services.
+- [x] Customer identity propagated through authentication, endpoint, agent service, and shared state.
+- [x] Customer-level payment ownership validation.
+- [x] Own-customer payment access manually verified.
+- [x] Cross-customer payment access manually verified as blocked.
+- [x] Payment Verification Agent feature pushed and merged into `dev`.
+- [ ] Connect Policy Research Agent and remaining specialized agents.
+- [ ] Complete Supervisor output and workflow completion paths.
+- [ ] Add trusted evidence provenance and ownership checks beyond structural validation.
 
 ### RAG Implementation
 
-**Status:** RAG pipeline and reranking implementation completed and merged into `dev`.
+**Status:** Core RAG pipeline and reranking implementation completed and merged into `dev`.
 
-- [x] RAG pipeline implementation.
 - [x] PDF and DOCX document extraction.
 - [x] Text cleaning and chunking.
 - [x] Chunk overlap support.
 - [x] Gemini embeddings integration.
 - [x] PostgreSQL pgvector integration.
 - [x] Semantic retrieval.
-- [x] Full-text retrieval and hybrid retrieval.
+- [x] Full-text retrieval.
+- [x] Hybrid retrieval.
 - [x] Reciprocal Rank Fusion (RRF).
 - [x] Metadata-aware retrieval.
 - [x] Gemini 2.5 Flash chunk reranking.
-- [x] Reranking integration with hybrid retrieval.
+- [x] Reranking integrated with hybrid retrieval.
 - [x] RAG-related tests.
 - [x] RAG reranking feature merged into `dev`.
-
-**Next RAG Work**
-- [ ] Inspect the current RAG implementation and its available APIs/services.
-- [ ] Verify retrieval outputs and policy citation structure.
+- [ ] Verify policy citation behavior for agent responses.
 - [ ] Evaluate retrieval quality using representative billing-policy questions.
 - [ ] Integrate RAG retrieval into the Policy Research Agent.
-- [ ] Add agent-level evaluation for policy-grounded responses.
 
----
+### Frontend
 
-## 4. Backend Testing
-
-**Test Infrastructure**
-- [x] Pytest configuration and setup.
-- [x] Pytest-Cov integration.
-- [x] HTTPX integration for API testing.
-- [x] Separate PostgreSQL test database.
-- [x] Test database setup and teardown.
-- [x] Database session fixtures.
-- [x] FastAPI dependency overrides for testing.
-- [x] Test users and role fixtures.
-- [x] Authentication fixtures for Admin, Billing Staff, and Support Staff.
-
-**Previously Confirmed Test Results**
-
-| Module | Test Cases | Result |
-|---|---:|---|
-| Application Setup | 3 | Passed |
-| Authentication | 12 | Passed |
-| User Management & RBAC | 9 | Passed |
-| Customer Management | 20 | Passed |
-| Invoice Management | 49 | Passed |
-| Payment Management | 23 | Passed |
-| Dispute Management | 37 | Passed |
-| Refund Management | 36 | Passed |
-| **Confirmed full-suite result after Refund Management** | **210** | **210 Passed** |
-| **Confirmed full-suite result after RAG reranking work** | **258** | **258 Passed** |
-| **Confirmed full-suite result after initial Supervisor and guardrail implementation** | **322** | **322 Passed** |
-
-**Important Test Scenarios**
-- [x] Authentication and token lifecycle.
-- [x] User management and role assignment.
-- [x] Customer CRUD operations and permissions.
-- [x] Customer search, filtering, and pagination.
-- [x] Invoice CRUD operations and financial calculations.
-- [x] Invoice status validation and issuance.
-- [x] Issued invoice modification protection.
-- [x] Payment recording and validation.
-- [x] Partial and full payment scenarios.
-- [x] Overpayment prevention.
-- [x] Duplicate payment reference validation.
-- [x] Payment role-based access.
-- [x] Dispute creation and validation.
-- [x] Dispute status transitions.
-- [x] Dispute resolution and rejection.
-- [x] Dispute comments and history.
-- [x] Dispute role-based access.
-- [x] Refund business rules and transaction safety.
-- [x] RAG pipeline and reranking tests.
-
-**Full Test Suite Command**
-
-```bash
-python -m pytest --cov=app --cov-report=term-missing
-```
-
-**Testing Follow-ups**
-- [ ] Run the full backend suite on the current integration branch.
-- [ ] Refresh and document overall backend coverage.
-- [ ] Add dedicated automated customer portal API tests.
-- [ ] Add agent workflow and tool authorization tests.
-- [ ] Add RAG retrieval and evaluation tests.
-- [ ] Add end-to-end billing and agent workflow tests.
-
-Note: 258 passing tests is the latest previously confirmed result after RAG reranking. It should not be treated as a freshly executed result for the current working tree.
-
----
-
-## 5. Frontend
-
-### Frontend Foundation
-
-- [x] React + TypeScript project initialized.
-- [x] Vite configuration.
-- [x] Tailwind CSS v4 integration.
-- [x] Lucide React installation.
-- [x] Recharts installation.
-- [x] React Router installation.
-- [x] Axios API client configuration.
-- [x] Dark dashboard theme configuration.
+**Frontend Foundation**
+- [x] React + TypeScript + Vite.
+- [x] Tailwind CSS v4.
+- [x] Lucide React and Recharts.
+- [x] React Router and URL navigation.
+- [x] Axios API client.
+- [x] Dark dashboard theme.
 - [x] Authentication context and session management.
-- [x] API authorization using JWT access tokens.
-- [x] Automatic access-token refresh implementation.
-- [x] Shared refresh promise to handle concurrent 401 responses.
-- [x] Automatic retry of failed API requests after successful refresh.
-- [x] Session expiration event handling when refresh fails.
+- [x] JWT authorization.
+- [x] Automatic access-token refresh.
+- [x] Shared refresh promise for concurrent 401 responses.
+- [x] Session expiration handling.
 
-### Authentication UI
+**Staff Management UI**
+- [x] Customer management page and CRUD workflows.
+- [x] Invoice management page and invoice item workflows.
+- [x] Payment management page and recording workflows.
+- [x] Dispute management page and resolution workflows.
+- [x] Refund management page and status workflows.
+- [x] Search, filtering, pagination, and role-based UI actions.
+- [x] Frontend production build and manual workflow verification.
 
-- [x] Staff login page.
-- [x] Login API integration.
-- [x] Logout functionality.
-- [x] Authenticated user state management.
-- [x] Role information available to frontend components.
-- [x] Authentication session storage.
-- [x] Automatic access-token refresh integration.
-- [x] Separate customer authentication context and API client.
-- [ ] Verify automatic refresh using an actually expired access token.
-- [ ] Verify concurrent 401 response handling.
-- [ ] Verify invalid or expired refresh-token handling.
-
-### Main Application Navigation
-
-- [x] State-based main-page navigation.
-- [x] URL-based main-page navigation using browser History API.
-- [x] Direct navigation to supported main-page URLs.
-- [x] Browser Back and Forward navigation using popstate.
-- [x] Main-page path mapping.
-- [x] Refunds route integration.
-- [x] Customer portal route integration.
-- [ ] Complete nested URL navigation for create and detail views.
-- [ ] Synchronize pagination, search, and filters with query parameters.
-- [ ] Verify refresh behavior on nested URLs.
-
-### Staff Management Pages
-
-**Customer Management UI**
-- [x] Customer management page.
-- [x] Customer statistics cards.
-- [x] Customer search and status filtering.
-- [x] Customer table.
-- [x] Add Customer modal.
-- [x] Customer API integration.
-- [x] Customer creation and update.
-- [x] Customer deactivation.
-- [x] Customer role-based UI permissions.
-
-**Invoice Management UI**
-- [x] Invoice management page.
-- [x] Invoice statistics cards.
-- [x] Invoice search and status filtering.
-- [x] Invoice table.
-- [x] Invoice creation and editing interfaces.
-- [x] Invoice details view.
-- [x] Invoice API integration.
-- [x] Invoice item management.
-- [x] Invoice deletion.
-- [x] Issue Invoice action and confirmation dialog.
-- [x] Invoice status update after issuance.
-- [x] Hide editing and deletion actions for issued invoices.
-- [x] Customer selection through searchable customer API integration.
+**Notification Frontend**
+- [x] Notification TypeScript interfaces and API integration.
+- [x] Header notification bell and dropdown.
+- [x] Recent notification display.
+- [x] Delivery status and failure details.
+- [x] Retry Email functionality.
+- [x] Role-based retry visibility.
+- [x] Open Email functionality using a prefilled `mailto:` draft.
+- [x] Loading, error, and empty states.
 - [x] Frontend production build verification.
-
-**Payment Management UI**
-- [x] Payment management page.
-- [x] Payment statistics cards.
-- [x] Payment search and status filtering.
-- [x] Payment table and server-side pagination.
-- [x] Record Payment modal.
-- [x] Invoice selection and outstanding balance display.
-- [x] Payment amount validation.
-- [x] Payment Details modal.
-- [x] Payment API integration.
-- [x] Payment list refresh after recording.
-- [x] Role-based payment actions.
-- [x] Support Staff read-only access.
-- [x] Manual payment recording and partial payment verification.
-- [x] Frontend production build verification.
-- [x] Payment Management frontend merged into `dev`.
-
-**Dispute Management UI**
-- [x] Dispute management page.
-- [x] Dispute statistics cards.
-- [x] Dispute search and status filtering.
-- [x] Dispute table and pagination.
-- [x] Create Dispute modal.
-- [x] Invoice and payment dispute creation.
-- [x] Dispute details view.
-- [x] Dispute status update interface.
-- [x] Resolve and Reject Dispute workflows.
-- [x] Add comment functionality.
-- [x] Dispute history and audit timeline.
-- [x] Customer and user information display.
-- [x] Role-based dispute actions.
-- [x] Support Staff read/create/comment permissions.
-- [x] Manual frontend workflow verification.
-- [x] Frontend production build verification.
-
-**Refund Management UI**
-- [x] Refund management page and statistics cards.
-- [x] Refund search and status filtering.
-- [x] Refund table and server-side pagination.
-- [x] Create Refund modal with payment verification and available-balance validation.
-- [x] Refund details modal.
-- [x] Pending refund status update interface.
-- [x] Role-based refund actions.
-- [x] Support Staff read-only access.
-- [x] Refund TypeScript interfaces and API service integration.
-- [x] Refunds sidebar navigation and route integration.
-- [x] Frontend production build verification.
-- [x] Manual workflow verification.
+- [x] Notification frontend merged into `dev`.
 
 ### Customer Portal
 
-**Status:** Core backend APIs and frontend login/dashboard implemented and manually verified. Additional portal features remain planned.
+**Status:** Core backend APIs and frontend login/dashboard implemented and manually verified.
 
 **Customer Authentication**
-- [x] Customer registration API.
-- [x] Email verification token generation and verification endpoint.
-- [x] Customer login, access-token refresh, and logout APIs.
+- [x] Customer registration and email verification APIs.
+- [x] Customer login, refresh, and logout APIs.
 - [x] Separate customer session and authentication validation.
 - [x] Customer profile API.
 - [x] Staff/customer authentication separation.
@@ -484,111 +274,148 @@ Note: 258 passing tests is the latest previously confirmed result after RAG rera
 - [x] Customer login manually verified.
 
 **Customer Dashboard and Read APIs**
-- [x] Customer dashboard API with billing summary and recent activity.
+- [x] Customer dashboard API.
 - [x] Customer invoice list and detail APIs.
 - [x] Customer payment list and detail APIs.
 - [x] Customer refund list and detail APIs.
 - [x] Customer dispute list and detail APIs.
 - [x] Customer notification list and detail APIs.
-- [x] Customer-level ownership filtering across resource APIs.
-- [x] Manual Swagger verification of customer portal endpoints.
-- [x] Cross-customer ownership checks.
+- [x] Customer-level ownership filtering.
+- [x] Manual Swagger verification and cross-customer ownership checks.
 - [x] Customer dashboard frontend.
-- [x] Customer invoice and payment summary cards.
+- [x] Invoice and payment summary cards.
 - [x] Recent invoice and payment sections.
 - [x] Customer portal layout and navigation.
-- [x] Customer dashboard manually verified.
-- [x] Customer frontend production build verified.
+- [x] Customer frontend production build verification.
 
 **Deferred / Future Customer Portal Work**
 - [ ] Dedicated automated customer portal API tests.
-- [ ] Download invoice PDF.
+- [ ] Invoice PDF download.
 - [ ] Customer notification preferences.
 - [ ] Customer portal automated frontend testing.
 - [ ] Online payment integration.
 - [ ] Customer self-payment workflow.
 
-**Important Architecture Decision:** Keep the existing Admin, Billing Staff, and Support Staff application as the internal staff portal. Customer access is separated through customer-level authorization and must never expose another customer's invoices, payments, or disputes.
+---
 
-Customer self-payment is intentionally deferred while the multi-agent workflow is developed. Existing staff payment recording remains available.
+## 4. Backend Testing
+
+**Test Infrastructure**
+- [x] Pytest configuration and setup.
+- [x] Pytest-Cov integration.
+- [x] HTTPX integration.
+- [x] Separate PostgreSQL test database.
+- [x] Test database setup and teardown.
+- [x] Database session fixtures.
+- [x] FastAPI dependency overrides.
+- [x] Test users and role fixtures.
+- [x] Authentication fixtures for Admin, Billing Staff, and Support Staff.
+
+**Previously Confirmed Test Results**
+
+| Module / Milestone | Test Cases | Result |
+|---|---:|---|
+| Application Setup | 3 | Passed |
+| Authentication | 12 | Passed |
+| User Management & RBAC | 9 | Passed |
+| Customer Management | 20 | Passed |
+| Invoice Management | 49 | Passed |
+| Payment Management | 23 | Passed |
+| Dispute Management | 37 | Passed |
+| Refund Management | 36 | Passed |
+| Full suite after Refund Management | 210 | 210 passed |
+| Full suite after RAG reranking | 258 | 258 passed |
+| Full suite after initial Supervisor implementation | 322 | 322 passed |
+
+**Important:** The 322 passing tests were confirmed after initial Supervisor implementation. The latest Payment Verification Agent authorization scenarios were manually verified through the API. Do not treat the older full-suite result as a fresh test run for the current `dev` branch.
+
+**Important Test Scenarios**
+- [x] Authentication and token lifecycle.
+- [x] User management and role assignment.
+- [x] Customer CRUD and permissions.
+- [x] Invoice calculations and status validation.
+- [x] Payment recording and overpayment prevention.
+- [x] Dispute creation, status transitions, comments, and history.
+- [x] Refund business rules and transaction safety.
+- [x] RAG pipeline and reranking tests.
+- [x] Payment Verification Agent: own-payment access.
+- [x] Payment Verification Agent: cross-customer access blocked.
+- [ ] Automated agent workflow and tool authorization tests.
+- [ ] Dedicated customer portal automated tests.
+- [ ] RAG retrieval evaluation.
+- [ ] End-to-end billing and agent workflow tests.
+
+**Full Test Suite Command**
+
+```powershell
+python -m pytest --cov=app --cov-report=term-missing
+```
 
 ---
 
-## 6. Development Phases
+## 5. Development Phases
 
 ### Phase 1: Frontend Foundation and Dashboard
 
-- [x] Install Lucide React.
-- [x] Install Recharts.
-- [x] Install React Router.
-- [x] Configure initial styles and design system.
-- [x] Create dashboard UI foundation.
-- [x] Build customer management page.
-- [x] Build invoice management page.
-- [x] Build payment management page.
-- [x] Build dispute management page.
-- [x] Build refund management page.
-- [x] Implement main-page URL navigation.
-- [ ] Complete remaining dashboard analytics and responsive UI enhancements.
+- [x] Frontend project setup and design system.
+- [x] Dashboard UI foundation.
+- [x] Customer management page.
+- [x] Invoice management page.
+- [x] Payment management page.
+- [x] Dispute management page.
+- [x] Refund management page.
+- [x] Main-page URL navigation.
+- [ ] Remaining dashboard analytics and responsive UI enhancements.
 
 ### Phase 1.5: Backend Testing and Validation
 
-- [x] Configure isolated test database.
-- [x] Configure pytest and coverage.
-- [x] Test application setup, authentication, users, and RBAC.
-- [x] Test customer management.
-- [x] Test invoice management.
-- [x] Test payment management.
-- [x] Test dispute management.
-- [x] Test refund management.
-- [x] Execute full backend suite.
-- [x] Confirm 210 passing tests after Refund Management.
-- [x] Confirm 258 passing tests after RAG reranking.
-- [ ] Refresh and document current overall backend coverage.
+- [x] Isolated PostgreSQL test database.
+- [x] Pytest and coverage configuration.
+- [x] Application, authentication, RBAC, and billing API tests.
+- [x] Confirmed 210 passing tests after Refund Management.
+- [x] Confirmed 258 passing tests after RAG reranking.
+- [x] Confirmed 322 passing tests after initial Supervisor implementation.
+- [ ] Run the full backend suite on the latest `dev`.
+- [ ] Refresh and document overall backend coverage.
 - [ ] Add dedicated customer portal automated tests.
+- [ ] Add agent workflow and tool authorization tests.
 
 ### Phase 2: Core Billing Module
 
 **Invoice Management**
-- [x] Invoice models, schemas, services, and endpoints.
+- [x] Models, schemas, services, and endpoints.
 - [x] Invoice item management.
-- [x] Billing calculations.
-- [x] Invoice status management.
-- [x] Issue Invoice workflow.
-- [x] Invoice frontend integration.
+- [x] Billing calculations and status management.
+- [x] Invoice issuance workflow.
+- [x] Frontend integration.
 
 **Payment Management**
-- [x] Payment models, schemas, services, and endpoints.
-- [x] Payment-to-invoice relationship.
+- [x] Models, schemas, services, and endpoints.
 - [x] Payment recording and allocation.
 - [x] Partial and full payment handling.
-- [x] Invoice status updates based on payments.
-- [x] Payment validation and transaction safety.
-- [x] Payment frontend interface and verification.
+- [x] Invoice status updates.
+- [x] Validation and transaction safety.
+- [x] Frontend integration and verification.
 
 **Dispute Management**
-- [x] Dispute models, schemas, services, and endpoints.
-- [x] Invoice and payment dispute relationships.
+- [x] Models, schemas, services, and endpoints.
 - [x] Dispute status workflow.
-- [x] Dispute comments and history.
-- [x] Dispute RBAC.
-- [x] Dispute API testing.
-- [x] Dispute frontend interface and verification.
+- [x] Comments and history.
+- [x] RBAC and API testing.
+- [x] Frontend integration and verification.
 
 ### Phase 3: Notification Management
 
-<badge color="success">Implementation completed and merged into dev</badge>
+**Status:** Implementation completed and merged into `dev`.
 
 - [x] Notification model, schemas, and service layer.
 - [x] Email service implementation.
 - [x] Notification delivery status tracking.
 - [x] Notification retry handling.
 - [x] Invoice, payment, and dispute event integrations.
-- [x] Notification API endpoints and RBAC.
+- [x] Notification APIs and RBAC.
 - [x] Header notification dropdown.
 - [x] Retry Email functionality.
-- [x] Role-based notification actions.
-- [x] Open Email functionality.
 - [x] Frontend build and manual verification.
 
 **Pending Configuration — On Hold**
@@ -598,7 +425,7 @@ Customer self-payment is intentionally deferred while the multi-agent workflow i
 
 ### Phase 4: Refund Management
 
-<badge color="success">Backend and frontend implementation completed</badge>
+**Status:** Backend and frontend implementation completed.
 
 **Refund Processing Approach:** Manual refund processing. The application tracks refund records and statuses; actual money transfers are performed externally by authorized staff.
 
@@ -609,26 +436,22 @@ Customer self-payment is intentionally deferred while the multi-agent workflow i
 `Pending → Failed`
 
 - [x] Refund model and database migration.
-- [x] Refund-to-payment relationship.
 - [x] Full and partial refund support.
 - [x] Multiple partial refunds.
 - [x] Refund balance validation.
-- [x] Pending and Successful refunds reserve refundable balance.
-- [x] Failed refunds release reserved balance.
+- [x] Refund reservation and failed-refund release behavior.
 - [x] Row locking and transaction safety.
 - [x] Refund APIs and RBAC.
-- [x] Invoice net-paid calculations account for successful refunds.
-- [x] Refund backend tests (36 passed).
+- [x] Invoice net-paid calculations.
+- [x] Refund backend tests.
 - [x] Refund frontend implementation and manual verification.
-
-**Pending**
 - [ ] Refund created notification.
 - [ ] Refund successful notification.
 - [ ] Refund failed notification.
 
 ### Phase 5: Customer Portal
 
-<badge color="success">Core backend and frontend implemented; additional work deferred</badge>
+**Status:** Core backend and frontend implemented; additional work deferred.
 
 - [x] Separate customer authentication and session management.
 - [x] Customer registration and verification APIs.
@@ -638,7 +461,7 @@ Customer self-payment is intentionally deferred while the multi-agent workflow i
 - [x] Customer-level ownership filtering.
 - [x] Customer login and registration frontend.
 - [x] Customer dashboard frontend.
-- [x] Customer login and dashboard manual verification.
+- [x] Manual API and UI verification.
 - [ ] Dedicated automated customer portal API tests.
 - [ ] Invoice PDF download.
 - [ ] Customer notification preferences.
@@ -649,66 +472,78 @@ SMTP configuration and actual email verification remain on hold.
 
 ### Phase 6: RAG Implementation
 
-<badge color="success">Core pipeline and reranking implementation merged into dev</badge>
+**Status:** Core pipeline and reranking implementation merged into `dev`.
 
-- [x] Billing policy document ingestion pipeline.
-- [x] PDF and DOCX text extraction.
+- [x] Billing policy document ingestion.
+- [x] PDF and DOCX extraction.
 - [x] Text cleaning and chunking.
-- [x] Gemini embeddings integration.
-- [x] PostgreSQL pgvector integration.
-- [x] Vector similarity retrieval.
-- [x] Full-text and hybrid retrieval.
+- [x] Gemini embeddings.
+- [x] PostgreSQL pgvector.
+- [x] Semantic and full-text retrieval.
+- [x] Hybrid retrieval.
 - [x] Metadata-aware retrieval.
-- [x] Reciprocal Rank Fusion (RRF).
+- [x] Reciprocal Rank Fusion.
 - [x] Gemini 2.5 Flash chunk reranking.
 - [x] RAG tests.
+- [x] RAG reranking merged into `dev`.
 - [ ] Verify policy citation behavior for agent responses.
 - [ ] Evaluate retrieval quality using representative policy questions.
-- [ ] Integrate retrieval into the Policy Research Agent.
+- [ ] Integrate RAG retrieval into the Policy Research Agent.
 
 ### Phase 7: Multi-Agent Development
 
-<badge color="info">Current primary development priority</badge>
+**Status:** Supervisor foundation and Payment Verification Agent implemented and merged into `dev`. Policy Research Agent is the next priority.
 
-**Latest milestone:** The shared LangGraph state, Gemini-powered intent classifier, input guardrails, output guardrails, and initial Supervisor workflow have been implemented and merged into `dev`. The full backend suite was run after this work and all **322 tests passed**. LangGraph version verified in the development environment: `1.2.24`.
-
-**Branching plan:** Keep specialized-agent development separate. Create `feature/payment-verification-agent` from the latest `dev` after verifying the local branch and working tree. The branch has not yet been confirmed as created.
-
-**Objective:** Implement a production-oriented multi-agent workflow using LangGraph and integrate it with the existing billing modules and RAG pipeline.
+**Latest Completed Milestone — Payment Verification Agent**
+- [x] Payment Verification Agent implemented.
+- [x] Existing payment services reused for payment and invoice verification.
+- [x] Integrated with Supervisor workflow.
+- [x] Customer authentication and identity propagation.
+- [x] Customer-level payment ownership validation.
+- [x] Own-payment verification manually tested.
+- [x] Cross-customer payment access manually tested and blocked.
+- [x] Feature pushed and merged into `dev`.
 
 **Planned Agents**
 
-- [x] Initial Supervisor / Orchestrator Agent workflow (input validation, deterministic planning, conditional routing, and output validation).
-- [ ] Payment Verification Agent.
-- [ ] Policy Research Agent.
-- [ ] Billing Analyst Agent.
-- [ ] Dispute Resolution Agent.
-- [ ] Refund Agent.
-- [ ] Notification Agent.
+| Agent | Responsibility | Status |
+|---|---|---|
+| Supervisor Agent | Understand requests, validate input, plan work, and coordinate agents | Initial workflow implemented |
+| Payment Verification Agent | Inspect payment records and verify payment-related claims | Implemented and merged |
+| Policy Research Agent | Retrieve, rerank, and cite relevant billing policies | Next |
+| Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies | Planned |
+| Dispute Resolution Agent | Investigate disputes and recommend evidence-based resolutions | Planned |
+| Refund Agent | Assess refund eligibility and prepare recommendations for approval | Planned |
+| Notification Agent | Prepare and trigger authorized notification workflows | Planned |
 
 **Shared State and Orchestration**
-- [x] Design shared LangGraph agent state (`AgentState`, `AgentError`, `AgentResult`, and `Evidence`).
-- [x] Define typed state fields and structured agent outputs.
-- [x] Implement initial Supervisor input validation and intent-based planning.
-- [x] Implement conditional workflow edges for accepted and blocked requests.
-- [x] Add output guardrail validation for final response, workflow status, and evidence structure.
-- [ ] Connect specialized agents to the Supervisor graph.
-- [ ] Complete agent input/output contracts and workflow completion/escalation paths.
+- [x] Shared `AgentState`, `AgentError`, `AgentResult`, and `Evidence`.
+- [x] Typed state fields and structured agent outputs.
+- [x] Intent-based planning.
+- [x] Input and output guardrails.
+- [x] Initial Supervisor workflow and conditional routing.
+- [x] Payment Verification Agent connected to the Supervisor.
+- [ ] Connect Policy Research Agent to the Supervisor.
+- [ ] Integrate Supervisor output validation after specialized-agent execution.
+- [ ] Complete agent input/output contracts.
+- [ ] Add workflow completion and escalation paths.
 - [ ] Add recursion and execution limits.
 
 **Agent Tools and Business Integration**
-- [ ] Integrate existing invoice and payment read services.
-- [ ] Integrate payment verification tools.
+- [x] Payment verification using existing payment services.
+- [x] Customer ownership enforcement for payment verification.
 - [ ] Integrate policy retrieval and reranking.
+- [ ] Integrate billing analysis tools.
 - [ ] Integrate dispute investigation tools.
 - [ ] Integrate refund assessment tools.
 - [ ] Integrate notification tools.
 - [ ] Reuse existing business services instead of duplicating financial logic.
 
 **Safety and Reliability**
-- [ ] Authenticate and authorize users before agent execution.
+- [x] Authentication before agent execution.
+- [x] Customer-level ownership validation in payment verification.
+- [x] Input and output guardrails.
 - [ ] Enforce backend authorization for every protected tool.
-- [ ] Add input validation and guardrails.
 - [ ] Add retry and timeout handling.
 - [ ] Handle unavailable tools and services safely.
 - [ ] Add idempotency for operations that may be retried.
@@ -773,7 +608,8 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Customer portal APIs manually verified, including ownership checks.
 - [x] Customer login and dashboard manually verified.
 - [x] RAG pipeline and reranking tests.
-- [ ] Run the complete backend test suite on the current integration branch.
+- [x] Payment Verification Agent own-customer and cross-customer authorization manually verified.
+- [ ] Run the complete backend suite on the current integration branch.
 - [ ] Dedicated customer portal API tests.
 - [ ] Agent workflow testing.
 - [ ] Agent tool authorization testing.
@@ -788,7 +624,7 @@ SMTP configuration and actual email verification remain on hold.
 
 ---
 
-## 7. Development Architecture
+## 6. Development Architecture
 
 **Backend Architecture**
 
@@ -810,14 +646,6 @@ User Request → Authentication and Authorization → Guardrails → Supervisor 
 | Refund Agent | Assess refund eligibility and prepare recommendations for approval |
 | Notification Agent | Prepare and trigger authorized notification workflows |
 
-**Notification Architecture**
-
-Business Event → Notification Service → Email Service → Customer
-
-**Refund Architecture**
-
-Successful Payment → Refund Record → Pending Status → Manual Processing → Successful / Failed
-
 **Data Layer**
 
 PostgreSQL + SQLAlchemy + Alembic + pgvector
@@ -834,41 +662,44 @@ Langfuse for agent tracing, LLM monitoring, cost tracking, and evaluation.
 
 Pytest + FastAPI TestClient + HTTPX + Isolated PostgreSQL Test Database + Pytest-Cov
 
-**Internal Frontend Architecture**
+**Internal Frontend**
 
 React + TypeScript + Tailwind CSS + Axios + Role-Based UI Permissions
 
-**Customer Frontend Architecture**
+**Customer Frontend**
 
 Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ---
 
-## 8. Current Development Priorities
+## 7. Current Development Priorities
 
-1. Inspect the current Git branch, working-tree changes, and integration status before making code changes.
-2. Create `feature/payment-verification-agent` from the latest `dev` after confirming the local repository state.
-3. Inspect the existing payment service and related models/schemas before implementing agent tools.
-4. Implement the Payment Verification Agent using existing payment services and read-only operations.
-5. Connect and test the Payment Verification Agent with the existing Supervisor workflow.
-6. Integrate the Policy Research Agent with the existing hybrid retrieval and reranking pipeline.
-7. Implement the Billing Analyst and Dispute Resolution Agents.
-8. Implement the Refund Agent with strict authorization and human approval safeguards.
-9. Integrate the Notification Agent with the existing notification service.
-10. Add guardrails, retries, timeouts, idempotency, and safe failure handling.
-11. Add agent workflow and tool authorization tests.
-12. Integrate Langfuse and establish RAG/agent evaluation.
-13. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
-14. Add dedicated automated customer portal API tests.
-15. Complete remaining customer portal enhancements when the multi-agent workflow is stable.
-16. Implement refund notification events.
-17. Complete remaining frontend authentication and navigation verification.
-18. Implement credit management and subscription/usage tracking.
-19. Complete end-to-end testing and deployment.
+1. Verify the local repository branch and working-tree status before starting further changes.
+2. Confirm local `dev` is synchronized with `origin/dev`.
+3. Create `feature/policy-research-agent` from the latest `dev`.
+4. Inspect the existing RAG implementation, retrieval services, reranking services, and policy document metadata.
+5. Define the Policy Research Agent input/output contract using the shared `AgentState`.
+6. Implement policy retrieval using the existing hybrid retrieval and reranking pipeline.
+7. Preserve policy evidence provenance, source metadata, and citations.
+8. Connect the Policy Research Agent to the Supervisor workflow.
+9. Test policy retrieval, authorization, evidence quality, and safe failure handling.
+10. Implement the Billing Analyst and Dispute Resolution Agents.
+11. Implement the Refund Agent with strict authorization and human approval safeguards.
+12. Integrate the Notification Agent with the existing notification service.
+13. Add retries, timeouts, execution limits, and safe failure handling.
+14. Add agent workflow and tool authorization tests.
+15. Integrate Langfuse and establish RAG/agent evaluation.
+16. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
+17. Add dedicated automated customer portal API tests.
+18. Complete remaining customer portal enhancements when the multi-agent workflow is stable.
+19. Implement refund notification events.
+20. Complete remaining frontend authentication and navigation verification.
+21. Implement credit management and subscription/usage tracking.
+22. Complete end-to-end testing and deployment.
 
 ---
 
-## 9. Current Project Status Summary
+## 8. Current Project Status Summary
 
 | Module | Backend | Frontend | Testing |
 |---|---|---|---|
@@ -878,11 +709,17 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Invoice Management | Completed | Completed | Existing tests passed |
 | Payment Management | Completed | Completed | Existing tests passed |
 | Dispute Management | Completed | Completed | Existing tests passed |
-| Notification Management | Completed | Completed | Included in confirmed test suite |
-| Refund Management | Completed | Completed | 36 refund tests passed; manual workflow verified |
-| Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; dedicated automated tests deferred |
-| RAG | Pipeline, hybrid retrieval, and reranking implemented | — | RAG tests passed in previously confirmed suite |
-| Multi-Agent System | Initial Supervisor and guardrails implemented; specialized agents pending | — | 322 full-suite tests passed after initial implementation |
+| Notification Management | Completed | Completed | Included in previously confirmed suite |
+| Refund Management | Completed | Completed | 36 refund tests passed; manual verification |
+| Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; automated tests deferred |
+| RAG | Hybrid retrieval and reranking implemented | — | RAG tests passed in previously confirmed suite |
+| Supervisor | Initial workflow implemented | — | Included in previously confirmed 322-test suite |
+| Payment Verification Agent | Implemented and merged | — | Own-payment and cross-customer authorization manually verified |
+| Policy Research Agent | Planned | — | Planned |
+| Billing Analyst Agent | Planned | — | Planned |
+| Dispute Resolution Agent | Planned | — | Planned |
+| Refund Agent | Planned | — | Planned |
+| Notification Agent | Planned | — | Planned |
 | Financial Approval Workflow | Planned | — | Planned |
 | Observability | Planned | — | Planned |
 | Credit Management | Planned | Planned | Planned |
@@ -891,7 +728,7 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ---
 
-## 10. Important Development Decisions
+## 9. Important Development Decisions
 
 **1. SMTP Is Deferred**
 
@@ -915,6 +752,8 @@ Agents must call existing backend services for protected billing operations. Do 
 
 The backend must authenticate and authorize every protected tool call. An agent's decision or generated response is never sufficient authorization for a financial action.
 
+Payment Verification Agent customer ownership checks have been manually verified for both authorized and unauthorized access.
+
 **5. Use Human Approval for Sensitive Financial Actions**
 
 Agents can investigate and recommend financial actions. Actual sensitive operations must pass backend validation and the required approval workflow.
@@ -922,6 +761,10 @@ Agents can investigate and recommend financial actions. Actual sensitive operati
 **6. Preserve Transaction Safety**
 
 Continue using database transactions, row locking where required, idempotency, and immutable financial records to prevent duplicate or inconsistent financial operations.
+
+**7. Preserve Feature Branches**
+
+Keep feature branches after merging into `dev`. Do not delete merged feature branches unless explicitly requested.
 
 ---
 

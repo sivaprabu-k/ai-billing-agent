@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from langgraph.graph import END, START, StateGraph
 from app.agents.state import AgentState
 from app.agents.payment_verification import payment_verification_node
+from app.agents.policy_research import policy_research_node
 from app.guardrails.input_guardrails import validate_user_query
 from app.guardrails.output_guardrails import validate_agent_output
 
@@ -129,12 +130,27 @@ def route_after_planning(state: AgentState) -> str:
     return "end"
 
 
+def route_after_payment_verification(state: AgentState) -> str:
+    """
+    Execute Policy Research only after successful
+    Payment Verification.
+
+    Failed or blocked payment verification skips
+    Policy Research and proceeds to output validation.
+    """
+
+    if state.get("workflow_status") == "completed":
+        return "policy_research"
+
+    return "output_guardrail"
+
+
 def build_supervisor_graph(db: Session):
     """
     Build the Supervisor graph using the request-scoped
     SQLAlchemy database session.
 
-    The session is captured by the payment agent node.
+    The session is captured by agent nodes.
     It is not stored inside AgentState.
     """
 
@@ -148,6 +164,12 @@ def build_supervisor_graph(db: Session):
     graph.add_node(
         "payment_verification",
         lambda state: payment_verification_node(state, db),
+    )
+
+    # Register Policy Research Agent.
+    graph.add_node(
+        "policy_research",
+        lambda state: policy_research_node(state, db),
     )
 
     # Register final output validation.
@@ -176,9 +198,19 @@ def build_supervisor_graph(db: Session):
         },
     )
 
-    # Validate the Payment Verification Agent's response.
-    graph.add_edge(
+    # Payment Verification -> Policy Research or Output Guardrail.
+    graph.add_conditional_edges(
         "payment_verification",
+        route_after_payment_verification,
+        {
+            "policy_research": "policy_research",
+            "output_guardrail": "output_guardrail",
+        },
+    )
+
+    # Policy Research -> Output Guardrail.
+    graph.add_edge(
+        "policy_research",
         "output_guardrail",
     )
 

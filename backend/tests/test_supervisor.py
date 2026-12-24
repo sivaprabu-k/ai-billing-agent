@@ -1,3 +1,4 @@
+from unittest import result
 from unittest.mock import patch
 from app.agents.supervisor import supervisor_input_node
 from app.guardrails.input_guardrails import GuardrailResult
@@ -252,14 +253,21 @@ def test_graph_blocks_unsupported_intent(db_session):
     assert result["plan"] == []
 
 
+
 def test_graph_executes_payment_verification(db_session):
     customer, invoice, payment = create_graph_test_records(db_session)
 
     graph = build_supervisor_graph(db_session)
 
-    with patch(
-        "app.agents.supervisor.validate_user_query"
-    ) as mock_validate:
+    with (
+        patch(
+            "app.agents.supervisor.validate_user_query"
+        ) as mock_validate,
+        patch(
+            "app.agents.policy_research.retrieve_hybrid_policy_chunks",
+            return_value=[],
+        ) as mock_retrieval,
+    ):
 
         mock_validate.return_value = GuardrailResult(
             allowed=True,
@@ -277,14 +285,25 @@ def test_graph_executes_payment_verification(db_session):
 
     assert result["workflow_status"] == "completed"
     assert result["guardrail_status"] == "accepted"
-    assert result["current_agent"] == "payment_verification"
+    assert result["current_agent"] == "policy_research"
 
-    agent_result = result["agent_results"][-1]
+    # Payment Verification result
+    payment_result = result["agent_results"][0]
 
-    assert agent_result["status"] == "completed"
-    assert agent_result["data"]["invoice_id"] == invoice.id
-    assert agent_result["data"]["total_paid"] == "500.00"
-    assert agent_result["data"]["outstanding_balance"] == "680.00"
+    assert payment_result["agent"] == "payment_verification"
+    assert payment_result["status"] == "completed"
+    assert payment_result["data"]["invoice_id"] == invoice.id
+    assert payment_result["data"]["total_paid"] == "500.00"
+    assert payment_result["data"]["outstanding_balance"] == "680.00"
+
+    # Policy Research result
+    policy_result = result["agent_results"][1]
+
+    assert policy_result["agent"] == "policy_research"
+    assert policy_result["status"] == "completed"
+    assert policy_result["data"]["retrieved_count"] == 0
+
+    mock_retrieval.assert_called_once()
 
 def test_graph_blocks_unauthorized_customer_access(db_session):
     customer, invoice, payment = create_graph_test_records(db_session)
@@ -334,6 +353,7 @@ def test_graph_blocks_missing_payment_identifiers(db_session):
     assert result["workflow_status"] == "blocked"
     assert "required" in result["final_response"].lower()
 
+
 def test_graph_handles_payment_database_failure(db_session):
     customer, invoice, payment = create_graph_test_records(db_session)
 
@@ -344,8 +364,83 @@ def test_graph_handles_payment_database_failure(db_session):
             "app.agents.supervisor.validate_user_query"
         ) as mock_validate,
         patch(
-            "app.agents.payment_verification.get_invoice_payment_summary",
+            "app.agents.payment_verification.get_payment_verification_data",
             side_effect=RuntimeError("Database connection failed"),
+        ),
+        patch(
+            "app.agents.policy_research.retrieve_hybrid_policy_chunks"
+        ) as mock_retrieval,
+    ):
+
+        mock_validate.return_value = GuardrailResult(
+            allowed=True,
+            reason="Billing investigation accepted",
+            category="billing_investigation",
+        )
+
+        result = graph.invoke({
+            "query": "Verify my payment",
+            "principal_type": "staff",
+            "user_id": 1,
+            "user_role": "Admin",
+            "payment_id": payment.id,
+        })
+
+    assert result["workflow_status"] == "failed"
+    assert result["agent_results"][-1]["agent"] == "payment_verification"
+    assert result["agent_results"][-1]["status"] == "failed"
+    assert result["errors"][-1]["retryable"] is True
+
+    mock_retrieval.assert_not_called()
+
+
+def test_graph_skips_policy_research_for_unauthorized_customer(db_session):
+    customer, invoice, payment = create_graph_test_records(db_session)
+
+    graph = build_supervisor_graph(db_session)
+
+    with (
+        patch(
+            "app.agents.supervisor.validate_user_query"
+        ) as mock_validate,
+        patch(
+            "app.agents.policy_research.retrieve_hybrid_policy_chunks"
+        ) as mock_retrieval,
+    ):
+
+        mock_validate.return_value = GuardrailResult(
+            allowed=True,
+            reason="Billing investigation accepted",
+            category="billing_investigation",
+        )
+
+        result = graph.invoke({
+            "query": "Verify my payment",
+            "principal_type": "customer",
+            "customer_id": customer.id + 999,
+            "payment_id": payment.id,
+        })
+
+    assert result["workflow_status"] == "blocked"
+    assert result["agent_results"][-1]["agent"] == "payment_verification"
+    assert result["agent_results"][-1]["status"] == "failed"
+    assert "not authorized" in result["final_response"].lower()
+
+    mock_retrieval.assert_not_called()
+
+
+def test_graph_handles_policy_retrieval_failure(db_session):
+    customer, invoice, payment = create_graph_test_records(db_session)
+
+    graph = build_supervisor_graph(db_session)
+
+    with (
+        patch(
+            "app.agents.supervisor.validate_user_query"
+        ) as mock_validate,
+        patch(
+            "app.agents.policy_research.retrieve_hybrid_policy_chunks",
+            side_effect=RuntimeError("Embedding service unavailable"),
         ),
     ):
 
@@ -364,5 +459,6 @@ def test_graph_handles_payment_database_failure(db_session):
         })
 
     assert result["workflow_status"] == "failed"
+    assert result["agent_results"][-1]["agent"] == "policy_research"
     assert result["agent_results"][-1]["status"] == "failed"
     assert result["errors"][-1]["retryable"] is True
