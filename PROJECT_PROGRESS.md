@@ -7,7 +7,7 @@
 
 **Integration Branch:** `dev`
 
-**Current Development Direction:** Build the LangGraph multi-agent workflow on top of the existing billing modules and RAG implementation. Inspect the current Git branch and working-tree status before starting further changes.
+**Current Development Direction:** The shared agent state, intent classifier, input/output guardrails, and initial LangGraph Supervisor workflow have been implemented and merged into `dev`. The next implementation branch is `feature/payment-verification-agent`, to be created from the latest `dev`. Inspect the current Git branch and working-tree status before starting further changes.
 
 **Deferred:** SMTP configuration and real email delivery verification. Customer self-payment is also deferred.
 
@@ -50,7 +50,7 @@ Financial operations must remain protected by backend authorization, transaction
 | HTTP Testing | HTTPX | Installed |
 | AI Model | Gemini | Integrated for RAG reranking; further agent integration planned |
 | AI Framework | LangChain | Available for AI development |
-| Orchestration | LangGraph | Multi-agent implementation pending |
+| Orchestration | LangGraph 1.2.24 | Initial Supervisor workflow implemented; specialized agents pending |
 | Vector Search | pgvector | Integrated into RAG |
 | Observability | Langfuse | Planned |
 | Email Notifications | Python SMTP libraries | Implemented; provider configuration deferred |
@@ -210,6 +210,25 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Refund frontend page and workflows implemented.
 - [x] Refund frontend manually verified, including status updates and invoice recalculation.
 
+### Initial Multi-Agent Foundation
+
+**Status:** Implemented and merged into `dev`. Specialized-agent execution remains pending.
+
+- [x] Shared LangGraph `AgentState` with typed agent results, evidence, errors, workflow status, and approval fields.
+- [x] Gemini-powered intent classifier using the existing Gemini client configuration.
+- [x] Intent categories: `general_billing`, `billing_investigation`, and `out_of_scope`.
+- [x] Input guardrails for prompt injection, credential extraction, system introspection, SQL manipulation, bulk data extraction, and PII harvesting.
+- [x] Fail-closed behavior when intent classification fails.
+- [x] Output guardrails for response structure, workflow status, and evidence structure.
+- [x] Initial Supervisor input, deterministic planning, and output-validation nodes.
+- [x] Initial LangGraph `StateGraph` with conditional routing for blocked and accepted requests.
+- [x] Unit tests for shared state, intent classification, input/output guardrails, Supervisor nodes, and graph execution.
+- [x] Full backend test suite passed after implementation: **322 passed**.
+- [ ] Connect specialized agents and integrate the Supervisor output node after agent execution.
+- [ ] Add trusted evidence provenance and ownership checks; structural validation alone does not establish evidence authenticity.
+
+---
+
 ### Notification Frontend
 
 - [x] Notification TypeScript interfaces.
@@ -283,6 +302,7 @@ Financial operations must remain protected by backend authorization, transaction
 | Refund Management | 36 | Passed |
 | **Confirmed full-suite result after Refund Management** | **210** | **210 Passed** |
 | **Confirmed full-suite result after RAG reranking work** | **258** | **258 Passed** |
+| **Confirmed full-suite result after initial Supervisor and guardrail implementation** | **322** | **322 Passed** |
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -650,11 +670,15 @@ SMTP configuration and actual email verification remain on hold.
 
 <badge color="info">Current primary development priority</badge>
 
+**Latest milestone:** The shared LangGraph state, Gemini-powered intent classifier, input guardrails, output guardrails, and initial Supervisor workflow have been implemented and merged into `dev`. The full backend suite was run after this work and all **322 tests passed**. LangGraph version verified in the development environment: `1.2.24`.
+
+**Branching plan:** Keep specialized-agent development separate. Create `feature/payment-verification-agent` from the latest `dev` after verifying the local branch and working tree. The branch has not yet been confirmed as created.
+
 **Objective:** Implement a production-oriented multi-agent workflow using LangGraph and integrate it with the existing billing modules and RAG pipeline.
 
 **Planned Agents**
 
-- [ ] Supervisor / Orchestrator Agent.
+- [x] Initial Supervisor / Orchestrator Agent workflow (input validation, deterministic planning, conditional routing, and output validation).
 - [ ] Payment Verification Agent.
 - [ ] Policy Research Agent.
 - [ ] Billing Analyst Agent.
@@ -663,13 +687,13 @@ SMTP configuration and actual email verification remain on hold.
 - [ ] Notification Agent.
 
 **Shared State and Orchestration**
-- [ ] Design shared LangGraph agent state.
-- [ ] Define typed state fields and structured agent outputs.
-- [ ] Implement Supervisor routing.
-- [ ] Implement conditional workflow edges.
-- [ ] Connect specialized agents.
-- [ ] Define agent input/output contracts.
-- [ ] Implement workflow completion and escalation paths.
+- [x] Design shared LangGraph agent state (`AgentState`, `AgentError`, `AgentResult`, and `Evidence`).
+- [x] Define typed state fields and structured agent outputs.
+- [x] Implement initial Supervisor input validation and intent-based planning.
+- [x] Implement conditional workflow edges for accepted and blocked requests.
+- [x] Add output guardrail validation for final response, workflow status, and evidence structure.
+- [ ] Connect specialized agents to the Supervisor graph.
+- [ ] Complete agent input/output contracts and workflow completion/escalation paths.
 - [ ] Add recursion and execution limits.
 
 **Agent Tools and Business Integration**
@@ -778,7 +802,7 @@ User Request → Authentication and Authorization → Guardrails → Supervisor 
 
 | Agent | Responsibility |
 |---|---|
-| Supervisor Agent | Understand requests, plan work, route tasks, and coordinate agents |
+| Supervisor Agent | Understand requests, validate input, plan work, route tasks, and coordinate agents |
 | Payment Verification Agent | Inspect payment records and verify payment-related claims |
 | Policy Research Agent | Retrieve, rerank, and cite relevant billing policies |
 | Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies |
@@ -823,10 +847,10 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 ## 8. Current Development Priorities
 
 1. Inspect the current Git branch, working-tree changes, and integration status before making code changes.
-2. Inspect the existing RAG implementation, backend service structure, and dependencies.
-3. Design the shared LangGraph state and structured agent contracts.
-4. Implement the Supervisor Agent and initial routing workflow.
-5. Implement the Payment Verification Agent using existing payment services.
+2. Create `feature/payment-verification-agent` from the latest `dev` after confirming the local repository state.
+3. Inspect the existing payment service and related models/schemas before implementing agent tools.
+4. Implement the Payment Verification Agent using existing payment services and read-only operations.
+5. Connect and test the Payment Verification Agent with the existing Supervisor workflow.
 6. Integrate the Policy Research Agent with the existing hybrid retrieval and reranking pipeline.
 7. Implement the Billing Analyst and Dispute Resolution Agents.
 8. Implement the Refund Agent with strict authorization and human approval safeguards.
@@ -858,7 +882,7 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Refund Management | Completed | Completed | 36 refund tests passed; manual workflow verified |
 | Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; dedicated automated tests deferred |
 | RAG | Pipeline, hybrid retrieval, and reranking implemented | — | RAG tests passed in previously confirmed suite |
-| Multi-Agent System | Planned; primary current focus | — | Planned |
+| Multi-Agent System | Initial Supervisor and guardrails implemented; specialized agents pending | — | 322 full-suite tests passed after initial implementation |
 | Financial Approval Workflow | Planned | — | Planned |
 | Observability | Planned | — | Planned |
 | Credit Management | Planned | Planned | Planned |

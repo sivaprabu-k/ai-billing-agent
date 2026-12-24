@@ -347,3 +347,101 @@ def get_invoice_payment_summary(
         raise RuntimeError(
             "Failed to retrieve invoice payment summary"
         ) from exc
+
+
+def get_payment_verification_data(
+    db: Session,
+    payment_id: int | None = None,
+    invoice_id: int | None = None,
+    customer_id: int | None = None,
+) -> dict:
+    """
+    Retrieve payment verification data using trusted
+    database records.
+
+    Supports individual payment and invoice-level verification.
+    Enforces customer ownership when customer_id is provided.
+    This function is strictly read-only.
+    """
+
+    try:
+        payment = None
+
+        # Retrieve individual payment when requested.
+        if payment_id is not None:
+            payment = get_payment_by_id(
+                db=db,
+                payment_id=payment_id,
+            )
+
+            if not payment:
+                raise ValueError("Payment record not found")
+
+            # Validate payment and invoice relationship.
+            if (
+                invoice_id is not None
+                and payment.invoice_id != invoice_id
+            ):
+                raise ValueError(
+                    "The payment does not belong to the specified invoice"
+                )
+
+            invoice_id = payment.invoice_id
+
+        if invoice_id is None:
+            raise ValueError(
+                "A valid payment ID or invoice ID is required"
+            )
+
+        # Retrieve invoice payment summary.
+        summary = get_invoice_payment_summary(
+            db=db,
+            invoice_id=invoice_id,
+        )
+
+        invoice = (
+            db.query(Invoice)
+            .filter(Invoice.id == invoice_id)
+            .first()
+        )
+
+        if not invoice:
+            raise ValueError("Invoice record not found")
+
+        # Enforce customer ownership.
+        if (
+            customer_id is not None
+            and invoice.customer_id != customer_id
+        ):
+            raise PermissionError(
+                "You are not authorized to access this payment record"
+            )
+
+        # Retrieve invoice payment history.
+        payment_history = (
+            db.query(Payment)
+            .filter(Payment.invoice_id == invoice.id)
+            .order_by(Payment.id.asc())
+            .all()
+        )
+
+        verified_payments = (
+            [payment]
+            if payment is not None
+            else payment_history
+        )
+
+        return {
+            "invoice": invoice,
+            "payment": payment,
+            "payments": verified_payments,
+            "summary": summary,
+        }
+
+    except (ValueError, PermissionError):
+        raise
+
+    except SQLAlchemyError as exc:
+        raise RuntimeError(
+            "Failed to retrieve payment verification data"
+        ) from exc

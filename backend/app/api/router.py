@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     refund,
     dispute,
     notification,
+    agent,
 )
 
 
@@ -23,3 +24,4 @@ api_router.include_router(payment.router)
 api_router.include_router(refund.router)
 api_router.include_router(dispute.router)
 api_router.include_router(notification.router)
+api_router.include_router(agent.router)

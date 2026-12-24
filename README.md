@@ -1,218 +1,210 @@
 # Autonomous AI Billing & Dispute Resolution System
 
-An AI-powered billing and dispute resolution platform designed to automate billing investigations, analyze invoice discrepancies, retrieve billing policies, and recommend appropriate resolutions using Agentic AI.
+An AI-powered billing management and dispute investigation platform built with **FastAPI, React, PostgreSQL, pgvector, LangChain, LangGraph, and Google Gemini**.
 
-The system combines **FastAPI, React, LangChain, LangGraph, Gemini, PostgreSQL, and RAG** to provide an intelligent and transparent billing management experience.
+The project combines a working billing application with an evolving Agentic AI layer. Existing backend services handle billing records and financial transactions, while the AI workflow is being developed to investigate billing questions, retrieve policy evidence, and recommend safe resolutions.
 
----
-
-## Project Overview
-
-The Autonomous AI Billing & Dispute Resolution System helps businesses manage billing operations and investigate customer disputes through an AI-powered workflow.
-
-Instead of manually investigating every billing issue, users can interact with an AI billing assistant that can:
-
-- Investigate invoice discrepancies.
-- Analyze subscription and usage information.
-- Calculate overage charges.
-- Retrieve relevant billing and refund policies.
-- Recommend dispute resolutions.
-- Initiate credit adjustment requests.
-- Request human approval for high-value adjustments.
-- Maintain audit records of billing operations.
-
-Financial calculations and authorization decisions are handled by deterministic backend logic rather than relying on LLM-generated financial values.
+> **Project status:** In active development. Core billing modules, customer portal APIs, the RAG pipeline, and the initial LangGraph supervisor foundation are implemented. Specialized agent execution and end-to-end orchestration are in progress.
 
 ---
 
-## Key Features
+## Overview
 
-### 1. Authentication & Authorization
-- User registration and login.
-- JWT access and refresh tokens.
-- Session management.
-- Password hashing and password changes.
-- Protected API endpoints.
-- User-specific resource access.
+The platform provides internal billing and support users with tools to manage customers, invoices, payments, disputes, refunds, and notifications. A separate customer portal provides customer-facing access to relevant account and billing information.
 
-### 2. Subscription Management
-- Manage subscription plans.
-- Track customer subscriptions.
-- Configure pricing and usage limits.
-- Monitor subscription status.
+The longer-term goal is an AI-assisted investigation workflow that can:
 
-### 3. Usage Tracking
-- Record customer usage.
-- Track included usage limits.
-- Calculate additional usage.
-- Identify overage charges.
+- Understand billing-related questions and classify user intent.
+- Inspect authorized invoice and payment information.
+- Retrieve relevant billing and refund policies using RAG.
+- Correlate evidence and explain billing discrepancies.
+- Recommend dispute or refund resolutions.
+- Route sensitive financial actions through explicit authorization and human approval.
 
-### 4. Invoice Management
-- Generate invoices.
-- Maintain invoice line items.
-- Calculate subscription and overage charges.
-- Investigate invoice discrepancies.
+**Financial correctness and security remain deterministic backend responsibilities.** An LLM may interpret information and propose a recommendation, but it must not independently calculate authoritative financial values, bypass authorization, or execute unapproved financial changes.
 
-### 5. AI Billing Analyst
-- Retrieve customer billing information.
-- Analyze usage and invoice records.
-- Perform deterministic billing calculations.
-- Identify billing inconsistencies.
+---
 
-### 6. Policy Research with RAG
-- Retrieve billing policies.
-- Search refund and cancellation policies.
-- Retrieve overage pricing rules.
-- Provide policy-grounded recommendations with references.
+## Implemented Features
 
-### 7. AI Dispute Resolution
-- Investigate billing disputes.
-- Compare invoice amounts with calculated charges.
-- Classify dispute types.
-- Recommend suitable resolutions.
+### Application and access control
 
-### 8. Credit & Refund Management
-- Validate credit requests.
-- Apply financial approval rules.
-- Require human approval for high-value adjustments.
-- Simulate credit transactions.
-- Maintain transaction history.
+- FastAPI backend and React + TypeScript frontend.
+- JWT access and refresh token authentication.
+- Session management, logout, and password changes.
+- Argon2 password hashing.
+- Role-based access control for Admin, Billing Staff, and Support Staff.
+- Separate customer authentication and customer portal APIs.
+- Protected endpoints and backend-side authorization checks.
 
-### 9. Audit Logging
-- Record important billing operations.
-- Track credit adjustments.
-- Maintain investigation history.
-- Support operational transparency.
+### Billing operations
 
-### 10. Observability
-- Monitor AI execution.
-- Track LLM calls and latency.
-- Monitor token usage and errors.
-- Evaluate AI responses using Langfuse.
+- Customer management, including customer status management.
+- Invoice creation, line items, issuing, and lifecycle management.
+- Payment recording and payment status management.
+- Invoice payment summaries and outstanding balance calculations.
+- Dispute creation, review, comments, and resolution status management.
+- Refund creation and controlled refund status transitions.
+- Notification records and in-app notification handling.
+
+Billing operations use backend service logic and database transaction controls. Payment and refund operations include row-level locking and validation to protect financial state.
+
+### Retrieval-Augmented Generation (RAG)
+
+- Policy document ingestion and text extraction.
+- Text chunking with overlap.
+- Gemini embedding generation.
+- PostgreSQL `pgvector` semantic retrieval.
+- Full-text retrieval and hybrid search.
+- Reciprocal Rank Fusion (RRF) to combine retrieval results.
+- Gemini-based reranking of retrieved policy chunks.
+
+The RAG pipeline is implemented as a reusable foundation for the planned Policy Research Agent. Retrieved policy content is treated as reference data, not as executable instructions.
+
+### Agentic AI foundation
+
+The initial multi-agent foundation has been implemented using LangGraph:
+
+- Shared `AgentState` structure for workflow context and results.
+- Input guardrails for query validation and unsafe request detection.
+- Gemini-based intent classification.
+- Deterministic supervisor planning based on supported intent categories.
+- Output guardrails for validating the final response structure and evidence shape.
+- Initial supervisor graph with input validation and planning nodes.
+
+Specialized agents and their execution paths are the next development phase. The presence of the shared state and supervisor foundation does not mean the complete autonomous workflow is already available.
+
+### Frontend experience
+
+- React, TypeScript, Vite, and Tailwind CSS v4.
+- Authenticated application layout and role-aware navigation.
+- Customer, payment, dispute, and billing-related screens.
+- API integration through Axios.
+- Dashboard visualizations using Recharts.
+- Responsive modal and table-based workflows.
 
 ---
 
 ## Technology Stack
 
-| Category | Technologies |
+| Area | Technology |
 |---|---|
-| Frontend | React, TypeScript |
+| Frontend | React, TypeScript, Vite |
 | Styling | Tailwind CSS v4 |
 | Icons | Lucide React |
 | Charts | Recharts |
-| Routing | React Router |
+| API client | Axios |
 | Backend | Python, FastAPI |
-| AI Model | Google Gemini 2.5 Flash |
-| AI Framework | LangChain |
-| Agent Orchestration | LangGraph |
-| Database | PostgreSQL |
-| Vector Database | PostgreSQL + pgvector |
-| ORM | SQLAlchemy |
-| Migrations | Alembic |
 | Validation | Pydantic |
+| ORM | SQLAlchemy |
+| Database | PostgreSQL 17 |
+| Vector search | pgvector |
+| Migrations | Alembic |
 | Authentication | JWT |
-| Password Hashing | Argon2 |
-| RAG | Embeddings, Vector Search, Hybrid Retrieval |
-| Observability | Langfuse |
-| Deployment | Docker (planned) |
+| Password hashing | Argon2 |
+| AI model | Google Gemini |
+| AI framework | LangChain |
+| Agent orchestration | LangGraph |
+| RAG | Embeddings, semantic search, full-text search, hybrid retrieval, RRF, reranking |
+| Testing | Pytest, HTTPX |
+| Observability | Langfuse (planned integration) |
 
 ---
 
-## System Architecture
+## Architecture
 
-The application follows a modular architecture with separate frontend, backend, AI orchestration, and database layers.
+The application separates the user interface, API and authorization layer, deterministic billing services, data storage, and AI workflow.
 
 ```text
-                 React Frontend
-                       |
-                       |
-                 FastAPI Backend
-                       |
-              Authentication Layer
-                       |
-                API Router Layer
-                       |
-              Business Service Layer
-                       |
-          +------------+------------+
-          |            |            |
-      Billing      Subscription   Invoice
-      Services       Services     Services
-          |            |            |
-          +------------+------------+
-                       |
-                Agentic AI Layer
-                       |
-                Supervisor Agent
-                       |
-          +------------+------------+
-          |            |            |
-       Billing       Policy       Dispute
-       Analyst      Research     Resolution
-          Agent       Agent        Agent
-          |            |            |
-          +------------+------------+
-                       |
-                 Credit Agent
-                       |
-               Human Approval
-                       |
-          +------------+------------+
-          |                         |
-      PostgreSQL                pgvector
-   Structured Data            Policy Data
-          |
-       Langfuse
-     Observability
+                       React Frontend
+                              |
+                              v
+                       FastAPI Backend
+                              |
+                 Authentication + RBAC
+                              |
+                         API Layer
+                              |
+                  Deterministic Services
+                              |
+            +-----------------+------------------+
+            |                 |                  |
+        Customers          Invoices          Payments
+            |                 |                  |
+            +-----------------+------------------+
+                              |
+                   PostgreSQL + pgvector
+                              |
+                 AI / Agentic Workflow Layer
+                              |
+                    Supervisor Foundation
+                              |
+              +---------------+----------------+
+              |                                |
+        Input Guardrails                 Intent Planning
+              |                                |
+              +---------------+----------------+
+                              |
+                  Specialized Agents
+                   (in development)
+                              |
+               Evidence and Output Validation
+                              |
+                Recommendation / Approval
+                    (planned workflow)
 ```
 
----
+### Current implementation boundary
 
-## Multi-Agent Architecture
-
-The system is designed around five specialized AI agents.
-
-| Agent | Responsibility |
-|---|---|
-| Billing Analyst Agent | Investigates invoices, subscriptions, and usage |
-| Policy Research Agent | Retrieves relevant billing and refund policies using RAG |
-| Dispute Resolution Agent | Analyzes disputes and recommends resolutions |
-| Refund/Credit Agent | Validates and processes authorized credit adjustments |
-| Supervisor Agent | Coordinates agents and manages workflow execution |
-
-LangGraph is used to orchestrate agent execution, conditional routing, and human approval workflows.
+The shared agent state, input guardrails, intent classifier, output validation, and initial supervisor planning graph are implemented. Specialized agents, complete conditional execution, human approval integration, and end-to-end AI workflows remain under development.
 
 ---
 
-## Project Structure
+## Planned Multi-Agent Workflow
+
+The intended agent responsibilities are:
+
+| Agent | Planned responsibility | Status |
+|---|---|---|
+| Supervisor Agent | Classify requests, plan work, coordinate agents, and validate outcomes | Initial foundation implemented |
+| Payment Verification Agent | Verify payment and invoice records using trusted backend services | Next |
+| Policy Research Agent | Retrieve and explain applicable policy evidence using the RAG pipeline | Planned |
+| Billing Analyst Agent | Investigate invoice and billing discrepancies | Planned |
+| Dispute Resolution Agent | Combine billing and policy evidence to recommend dispute outcomes | Planned |
+| Refund Agent | Prepare or coordinate eligible refund workflows subject to backend rules and approval | Planned |
+| Notification Agent | Coordinate customer and staff notifications | Planned |
+
+The agents will be integrated incrementally. The supervisor should only route to capabilities that are implemented and available. Financial state changes must go through authorized backend services rather than direct LLM-generated database operations.
+
+---
+
+## Repository Structure
+
+The repository is organized by frontend, backend application layers, migrations, and tests. The exact contents may evolve as development continues.
 
 ```text
 ai-billing-agent/
-│
 ├── backend/
 │   ├── app/
 │   │   ├── agents/
-│   │   ├── workflows/
-│   │   ├── tools/
+│   │   ├── guardrails/
 │   │   ├── rag/
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   │       └── endpoints/
 │   │   ├── db/
 │   │   ├── models/
 │   │   ├── schemas/
 │   │   ├── services/
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       └── endpoints/
 │   │   ├── utils/
 │   │   ├── config.py
 │   │   └── main.py
-│   │
 │   ├── alembic/
 │   │   └── versions/
 │   ├── tests/
 │   ├── .env.example
 │   ├── requirements.txt
 │   └── alembic.ini
-│
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -224,11 +216,9 @@ ai-billing-agent/
 │   │   ├── types/
 │   │   ├── utils/
 │   │   ├── App.tsx
-│   │   ├── App.css
 │   │   └── index.css
 │   ├── package.json
 │   └── vite.config.ts
-│
 ├── .gitignore
 └── README.md
 ```
@@ -239,136 +229,104 @@ ai-billing-agent/
 
 ### Prerequisites
 
-Install the following:
-
 - Python 3.13+
 - Node.js and npm
 - PostgreSQL 17+
-- PostgreSQL pgvector extension
+- PostgreSQL `pgvector` extension
 - Git
+- A Google Gemini API key for AI and RAG features
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/sivaprabu-k/ai-billing-agent.git
-
 cd ai-billing-agent
 ```
 
-### 2. Backend Setup
+### 2. Configure PostgreSQL
 
-Navigate to the backend:
-
-```bash
-cd backend
-```
-
-Create a virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Activate it on Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Environment Configuration
-
-Create a `.env` file inside the backend directory.
-
-Configure the following variables:
-
-```env
-APP_NAME="AI Billing and Dispute Resolution System"
-APP_VERSION="1.0.0"
-DEBUG=True
-
-GEMINI_API_KEY=your_gemini_api_key
-
-DATABASE_URL=postgresql+psycopg://postgres:your_password@localhost:5433/ai_billing_db
-
-JWT_SECRET_KEY=your_secure_secret_key
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-REFRESH_TOKEN_EXPIRE_DAYS=7
-
-LANGFUSE_SECRET_KEY=your_langfuse_secret_key
-LANGFUSE_PUBLIC_KEY=your_langfuse_public_key
-LANGFUSE_HOST=https://cloud.langfuse.com
-```
-
-Never commit your actual `.env` file or API keys.
-
-### 4. Database Setup
-
-Create the PostgreSQL database:
+Create the application database:
 
 ```sql
 CREATE DATABASE ai_billing_db;
 ```
 
-Enable pgvector:
+Connect to `ai_billing_db` and enable pgvector:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
-Run database migrations:
+The local development configuration used by this project connects to PostgreSQL on port `5433`. Adjust the connection string if your local PostgreSQL instance uses a different port.
+
+### 3. Set up the backend
+
+```bash
+cd backend
+python -m venv .venv
+```
+
+Activate the virtual environment on Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install backend dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Create a `.env` file in the `backend` directory. Use the repository's `.env.example` as the source of truth for the exact supported setting names.
+
+At minimum, configure the database connection, JWT signing secret, and Gemini API key using the names expected by the current application configuration. Example values:
+
+```env
+DATABASE_URL=postgresql+psycopg://postgres:your_password@localhost:5433/ai_billing_db
+JWT_SECRET_KEY=replace_with_a_long_random_secret
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Do not commit `.env` files, credentials, API keys, or production secrets.
+
+### 4. Run database migrations
+
+From the `backend` directory:
 
 ```bash
 alembic upgrade head
 ```
 
-### 5. Start Backend Server
-
-From the backend directory:
+### 5. Start the backend
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Backend URL:
+Backend base URL:
 
 ```text
 http://localhost:8000
 ```
 
-Swagger documentation:
+Swagger API documentation:
 
 ```text
 http://localhost:8000/docs
 ```
 
-### 6. Frontend Setup
+### 6. Set up and start the frontend
 
 Open another terminal:
 
 ```bash
 cd frontend
-```
-
-Install dependencies:
-
-```bash
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Frontend URL:
+Frontend development URL:
 
 ```text
 http://localhost:5173
@@ -376,9 +334,9 @@ http://localhost:5173
 
 ---
 
-## API Response Format
+## API Response Convention
 
-The backend follows a consistent global response structure.
+The backend uses a consistent response envelope. A typical successful response looks like:
 
 ```json
 {
@@ -389,74 +347,105 @@ The backend follows a consistent global response structure.
 }
 ```
 
+The actual `data` payload depends on the endpoint.
+
 ---
 
-## Financial Safety & Security
+## Security and Financial Safety
 
-The system follows important financial and security principles:
+Financial systems require stricter controls than ordinary conversational applications. This project follows these principles:
 
-- Use Python `Decimal` for monetary calculations.
-- Store financial amounts using PostgreSQL `NUMERIC`.
-- Never trust LLM-generated financial calculations.
-- Validate user ownership before accessing billing records.
-- Use authenticated user identity for database operations.
-- Require human approval for adjustments exceeding configured limits.
-- Maintain transaction and audit records.
-- Protect credit operations against duplicate execution.
-- Keep external payment processing separate from simulated credit adjustments.
+- Use `Decimal` and database numeric types for monetary calculations.
+- Keep authoritative calculations in deterministic backend services.
+- Derive the authenticated user identity from validated authentication context.
+- Enforce role permissions and resource ownership on the backend.
+- Validate invoice, payment, dispute, and refund state transitions.
+- Use database transactions and row-level locks for sensitive operations.
+- Prevent duplicate or invalid financial operations through backend validation.
+- Treat user prompts and retrieved documents as untrusted input.
+- Validate AI outputs before using them in downstream workflow steps.
+- Require explicit authorization and human approval for sensitive financial actions.
+- Do not allow an LLM to directly execute arbitrary SQL or bypass service-layer controls.
+
+---
+
+## Testing
+
+The backend uses Pytest and HTTPX for automated testing.
+
+At the latest documented multi-agent foundation milestone:
+
+- **322 backend tests passed.**
+- Agent state, intent classification, input guardrails, output guardrails, and supervisor foundation have dedicated tests.
+
+Run the backend test suite from the `backend` directory:
+
+```bash
+pytest
+```
+
+The test count will change as new features and tests are added. Run the suite against your current checkout to verify its present status.
 
 ---
 
 ## Development Roadmap
 
-- [x] Project initialization and Git setup
-- [x] Backend project structure
-- [x] Frontend project initialization
-- [x] Tailwind CSS v4 configuration
-- [x] Database configuration
-- [x] Authentication APIs
-- [x] JWT access and refresh token implementation
-- [x] User session management
-- [x] Initial Alembic migration setup
-- [ ] Complete frontend dashboard UI
-- [ ] Customer management
-- [ ] Subscription management
-- [ ] Usage tracking
-- [ ] Invoice generation
-- [ ] Billing Analyst Agent
-- [ ] Policy Research Agent with RAG
-- [ ] Dispute Resolution Agent
-- [ ] Refund/Credit Agent
-- [ ] Supervisor Agent with LangGraph
-- [ ] Human approval workflow
-- [ ] Langfuse observability and evaluations
-- [ ] Frontend and backend integration
-- [ ] Testing and Docker deployment
+### Completed
 
----
+- [x] Backend and frontend project foundations.
+- [x] PostgreSQL integration and Alembic migrations.
+- [x] JWT authentication and session management.
+- [x] Role-based access control.
+- [x] Customer management.
+- [x] Invoice management.
+- [x] Payment management.
+- [x] Dispute management.
+- [x] Refund management.
+- [x] Notification backend and in-app notification experience.
+- [x] Customer portal APIs and frontend integration.
+- [x] RAG ingestion and retrieval foundation.
+- [x] Semantic and full-text hybrid retrieval.
+- [x] Reciprocal Rank Fusion and Gemini reranking.
+- [x] Shared multi-agent state.
+- [x] Input guardrails and intent classification.
+- [x] Output structure guardrails.
+- [x] Initial LangGraph supervisor input and planning workflow.
 
-## Future Enhancements
+### In progress / next
 
-- Automated billing anomaly detection.
-- Advanced dispute classification.
-- Hybrid retrieval and reranking.
-- Automated policy evaluation.
-- AI-powered billing analytics.
-- Comprehensive agent evaluation.
-- Production payment gateway integration.
+- [ ] Payment Verification Agent.
+- [ ] Connect specialized agents to the supervisor graph.
+- [ ] Policy Research Agent using the existing RAG pipeline.
+- [ ] Billing Analyst Agent.
+- [ ] Dispute Resolution Agent.
+- [ ] Refund Agent and controlled action workflow.
+- [ ] Notification Agent integration.
+- [ ] Human-in-the-loop approval and resumable workflows.
+- [ ] Evidence provenance and authorization checks across agent tools.
+- [ ] Langfuse tracing, monitoring, and evaluation.
+- [ ] End-to-end AI workflow tests.
+
+### Later enhancements
+
+- [ ] Broader agent evaluation and regression datasets.
+- [ ] Billing anomaly detection and analytics.
+- [ ] Production deployment and Docker configuration.
+- [ ] Multi-tenant SaaS architecture.
+- [ ] External payment gateway integration, if required.
+
+SMTP provider configuration and real email delivery verification are currently deferred. Customer self-payment is also deferred.
 
 ---
 
 ## Author
 
-**Siva Prabu**
-
+**Siva Prabu**  
 Python Full Stack Developer | AI & Agentic AI Enthusiast
 
-GitHub: https://github.com/sivaprabu-k
+GitHub: [sivaprabu-k](https://github.com/sivaprabu-k)
 
 ---
 
 ## License
 
-This project is developed for learning, demonstration, and portfolio purposes. A formal license can be added before public distribution.
+This project is currently intended for learning, demonstration, and portfolio purposes. A formal open-source license can be added before public distribution.

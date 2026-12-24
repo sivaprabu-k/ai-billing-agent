@@ -26,6 +26,7 @@ class Evidence(TypedDict):
 class AgentState(TypedDict, total=False):
     # Request context
     request_id: str
+    principal_type: str
     user_id: int
     user_role: str
     query: str
