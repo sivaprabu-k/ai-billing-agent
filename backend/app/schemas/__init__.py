@@ -80,6 +80,8 @@ from app.schemas.customer_dashboard import (
     CustomerDashboardResponse,
 )
 
+from app.schemas.agent import AgentQueryRequest
+
 __all__ = [
     "UserCreate",
     "UserLogin",
@@ -133,4 +135,5 @@ __all__ = [
     "RecentInvoiceResponse",
     "RecentPaymentResponse",
     "CustomerDashboardResponse",
+    "AgentQueryRequest",
 ]
