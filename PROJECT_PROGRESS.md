@@ -4,14 +4,14 @@
 **Project Status:** In Development  
 **Primary Development Focus:** Multi-Agent System  
 **Integration Branch:** `dev`  
-**Latest Completed Feature:** Payment Verification Agent  
-**Next Development Branch:** `feature/policy-research-agent`
+**Latest Completed Feature:** Policy Research Agent
+**Next Development Branch:** `feature/billing-analyst-agent`
 
-**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, initial Supervisor workflow, and Payment Verification Agent have been implemented and merged into `dev`.
+**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, Payment Verification Agent, and Policy Research Agent have been implemented and merged into `dev`. The Supervisor now routes billing investigations through payment verification and policy research, with output guardrail validation.
 
-The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified.
+The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified. The Policy Research Agent has also been integrated with the Supervisor using the existing hybrid RAG retrieval pipeline, including semantic and keyword retrieval, RRF fusion, and Gemini reranking.
 
-The next implementation phase is Policy Research Agent integration with the existing RAG pipeline.
+The next implementation phase is the Billing Analyst Agent, which will analyze invoice, payment, refund, and policy evidence within the existing Supervisor workflow.
 
 **Deferred:** SMTP configuration and real email delivery verification. Customer self-payment is also deferred.
 
@@ -54,7 +54,7 @@ Financial operations must remain protected by backend authorization, transaction
 | HTTP Testing | HTTPX | Installed |
 | AI Model | Gemini | Integrated |
 | AI Framework | LangChain | Available |
-| Orchestration | LangGraph 1.2.24 | Supervisor and Payment Verification Agent integrated |
+| Orchestration | LangGraph 1.2.24 | Supervisor, Payment Verification Agent, and Policy Research Agent integrated |
 | Vector Search | pgvector | Integrated |
 | Observability | Langfuse | Planned |
 | Email Notifications | Python SMTP libraries | Implemented; provider configuration deferred |
@@ -196,7 +196,11 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Own-customer payment access manually verified.
 - [x] Cross-customer payment access manually verified as blocked.
 - [x] Payment Verification Agent feature pushed and merged into `dev`.
-- [ ] Connect Policy Research Agent and remaining specialized agents.
+- [x] Policy Research Agent implemented using the existing hybrid RAG retrieval and reranking pipeline.
+- [x] Policy Research Agent registered and integrated into the Supervisor workflow after successful payment verification.
+- [x] Policy retrieval evidence and structured agent results added to the shared workflow state.
+- [x] Policy Research Agent and Supervisor integration tests added; full backend suite: **355 passed**.
+- [ ] Implement the Billing Analyst Agent and remaining specialized agents.
 - [ ] Complete Supervisor output and workflow completion paths.
 - [ ] Add trusted evidence provenance and ownership checks beyond structural validation.
 
@@ -218,9 +222,9 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Reranking integrated with hybrid retrieval.
 - [x] RAG-related tests.
 - [x] RAG reranking feature merged into `dev`.
-- [ ] Verify policy citation behavior for agent responses.
+- [x] Integrate hybrid RAG retrieval and Gemini reranking into the Policy Research Agent.
+- [ ] Verify policy citation behavior and evidence provenance for agent responses.
 - [ ] Evaluate retrieval quality using representative billing-policy questions.
-- [ ] Integrate RAG retrieval into the Policy Research Agent.
 
 ### Frontend
 
@@ -326,8 +330,9 @@ Financial operations must remain protected by backend authorization, transaction
 | Full suite after Refund Management | 210 | 210 passed |
 | Full suite after RAG reranking | 258 | 258 passed |
 | Full suite after initial Supervisor implementation | 322 | 322 passed |
+| Full suite after Policy Research Agent and Supervisor integration | 355 | 355 passed |
 
-**Important:** The 322 passing tests were confirmed after initial Supervisor implementation. The latest Payment Verification Agent authorization scenarios were manually verified through the API. Do not treat the older full-suite result as a fresh test run for the current `dev` branch.
+**Latest confirmed result:** The full backend suite passed with **355 tests** after Policy Research Agent implementation and Supervisor integration. This result was confirmed on the feature branch before it was merged into `dev`; rerun the suite on the latest local `dev` when beginning the next feature.
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -340,7 +345,9 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] RAG pipeline and reranking tests.
 - [x] Payment Verification Agent: own-payment access.
 - [x] Payment Verification Agent: cross-customer access blocked.
-- [ ] Automated agent workflow and tool authorization tests.
+- [x] Policy Research Agent retrieval, empty-result, validation, and failure-handling tests.
+- [x] Supervisor routing tests for successful payment verification, authorization blocking, and policy retrieval failure.
+- [ ] Expand trusted evidence provenance and tool authorization tests.
 - [ ] Dedicated customer portal automated tests.
 - [ ] RAG retrieval evaluation.
 - [ ] End-to-end billing and agent workflow tests.
@@ -488,13 +495,13 @@ SMTP configuration and actual email verification remain on hold.
 - [x] RAG reranking merged into `dev`.
 - [ ] Verify policy citation behavior for agent responses.
 - [ ] Evaluate retrieval quality using representative policy questions.
-- [ ] Integrate RAG retrieval into the Policy Research Agent.
+- [x] Integrate RAG retrieval into the Policy Research Agent.
 
 ### Phase 7: Multi-Agent Development
 
-**Status:** Supervisor foundation and Payment Verification Agent implemented and merged into `dev`. Policy Research Agent is the next priority.
+**Status:** Supervisor foundation, Payment Verification Agent, and Policy Research Agent implemented and merged into `dev`. Billing Analyst Agent is the next priority.
 
-**Latest Completed Milestone — Payment Verification Agent**
+**Previous Completed Milestone — Payment Verification Agent**
 - [x] Payment Verification Agent implemented.
 - [x] Existing payment services reused for payment and invoice verification.
 - [x] Integrated with Supervisor workflow.
@@ -504,13 +511,24 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Cross-customer payment access manually tested and blocked.
 - [x] Feature pushed and merged into `dev`.
 
+**Policy Research Agent**
+- [x] Reused the existing hybrid RAG retrieval pipeline.
+- [x] Used semantic retrieval and PostgreSQL full-text keyword retrieval.
+- [x] Applied Reciprocal Rank Fusion and Gemini reranking through the existing retrieval service.
+- [x] Converted retrieved policy chunks into structured agent results and shared policy evidence.
+- [x] Added handling for empty results, invalid queries, database errors, and runtime failures.
+- [x] Integrated policy research after successful payment verification in the Supervisor.
+- [x] Skipped policy research when payment verification failed or blocked the request.
+- [x] Added six Policy Research Agent tests and Supervisor integration/failure-routing tests.
+- [x] Feature merged into `dev`; **355 backend tests passed** on the feature branch.
+
 **Planned Agents**
 
 | Agent | Responsibility | Status |
 |---|---|---|
 | Supervisor Agent | Understand requests, validate input, plan work, and coordinate agents | Initial workflow implemented |
 | Payment Verification Agent | Inspect payment records and verify payment-related claims | Implemented and merged |
-| Policy Research Agent | Retrieve, rerank, and cite relevant billing policies | Next |
+| Policy Research Agent | Retrieve, rerank, and provide relevant billing-policy evidence | Implemented and merged |
 | Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies | Planned |
 | Dispute Resolution Agent | Investigate disputes and recommend evidence-based resolutions | Planned |
 | Refund Agent | Assess refund eligibility and prepare recommendations for approval | Planned |
@@ -523,7 +541,9 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Input and output guardrails.
 - [x] Initial Supervisor workflow and conditional routing.
 - [x] Payment Verification Agent connected to the Supervisor.
-- [ ] Connect Policy Research Agent to the Supervisor.
+- [x] Policy Research Agent connected after successful payment verification.
+- [x] Output guardrail validation runs after policy research.
+- [ ] Complete workflow completion and escalation paths for remaining agent plans.
 - [ ] Integrate Supervisor output validation after specialized-agent execution.
 - [ ] Complete agent input/output contracts.
 - [ ] Add workflow completion and escalation paths.
@@ -532,7 +552,7 @@ SMTP configuration and actual email verification remain on hold.
 **Agent Tools and Business Integration**
 - [x] Payment verification using existing payment services.
 - [x] Customer ownership enforcement for payment verification.
-- [ ] Integrate policy retrieval and reranking.
+- [x] Integrate policy retrieval and reranking through the Policy Research Agent.
 - [ ] Integrate billing analysis tools.
 - [ ] Integrate dispute investigation tools.
 - [ ] Integrate refund assessment tools.
@@ -676,14 +696,14 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 1. Verify the local repository branch and working-tree status before starting further changes.
 2. Confirm local `dev` is synchronized with `origin/dev`.
-3. Create `feature/policy-research-agent` from the latest `dev`.
-4. Inspect the existing RAG implementation, retrieval services, reranking services, and policy document metadata.
-5. Define the Policy Research Agent input/output contract using the shared `AgentState`.
-6. Implement policy retrieval using the existing hybrid retrieval and reranking pipeline.
-7. Preserve policy evidence provenance, source metadata, and citations.
-8. Connect the Policy Research Agent to the Supervisor workflow.
-9. Test policy retrieval, authorization, evidence quality, and safe failure handling.
-10. Implement the Billing Analyst and Dispute Resolution Agents.
+3. Create `feature/billing-analyst-agent` from the latest `dev`.
+4. Inspect existing invoice, payment, refund, and agent service interfaces before designing billing analysis.
+5. Define the Billing Analyst Agent input/output contract using the shared `AgentState`.
+6. Reuse existing backend business services for invoice, payment, and refund calculations.
+7. Combine verified financial data with policy evidence without duplicating business rules inside the agent.
+8. Integrate the Billing Analyst Agent into the Supervisor workflow with safe conditional routing.
+9. Test billing calculations, evidence provenance, authorization, and safe failure handling.
+10. Implement the Dispute Resolution Agent.
 11. Implement the Refund Agent with strict authorization and human approval safeguards.
 12. Integrate the Notification Agent with the existing notification service.
 13. Add retries, timeouts, execution limits, and safe failure handling.
@@ -713,9 +733,9 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Refund Management | Completed | Completed | 36 refund tests passed; manual verification |
 | Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; automated tests deferred |
 | RAG | Hybrid retrieval and reranking implemented | — | RAG tests passed in previously confirmed suite |
-| Supervisor | Initial workflow implemented | — | Included in previously confirmed 322-test suite |
+| Supervisor | Payment Verification and Policy Research routing integrated | — | 355-test full suite passed on feature branch |
 | Payment Verification Agent | Implemented and merged | — | Own-payment and cross-customer authorization manually verified |
-| Policy Research Agent | Planned | — | Planned |
+| Policy Research Agent | Implemented and merged | — | 6 agent tests; Supervisor integration tests; 355-test full suite passed |
 | Billing Analyst Agent | Planned | — | Planned |
 | Dispute Resolution Agent | Planned | — | Planned |
 | Refund Agent | Planned | — | Planned |

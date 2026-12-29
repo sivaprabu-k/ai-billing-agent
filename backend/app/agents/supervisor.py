@@ -3,6 +3,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agents.state import AgentState
 from app.agents.payment_verification import payment_verification_node
 from app.agents.policy_research import policy_research_node
+from app.agents.billing_analyst import billing_analyst_node
 from app.guardrails.input_guardrails import validate_user_query
 from app.guardrails.output_guardrails import validate_agent_output
 
@@ -114,17 +115,17 @@ def route_after_input(state: AgentState) -> str:
 
 
 def route_after_planning(state: AgentState) -> str:
-    """
-    Route to implemented agents only.
-
-    Other agents remain planned until their implementations
-    are integrated into the Supervisor.
-    """
+    """Route to the first agent in the execution plan."""
 
     if state.get("guardrail_status") == "blocked":
         return "end"
 
-    if state.get("current_agent") == "payment_verification":
+    current_agent = state.get("current_agent")
+
+    if current_agent == "billing_analyst":
+        return "billing_analyst"
+
+    if current_agent == "payment_verification":
         return "payment_verification"
 
     return "end"
@@ -134,9 +135,6 @@ def route_after_payment_verification(state: AgentState) -> str:
     """
     Execute Policy Research only after successful
     Payment Verification.
-
-    Failed or blocked payment verification skips
-    Policy Research and proceeds to output validation.
     """
 
     if state.get("workflow_status") == "completed":
@@ -145,34 +143,55 @@ def route_after_payment_verification(state: AgentState) -> str:
     return "output_guardrail"
 
 
+def route_after_policy_research(state: AgentState) -> str:
+    """
+    Execute Billing Analyst only after successful
+    Policy Research.
+    """
+
+    if state.get("workflow_status") == "completed":
+        return "billing_analyst"
+
+    return "output_guardrail"
+
+
+def route_after_billing_analyst(state: AgentState) -> str:
+    """Always validate the Billing Analyst's final output."""
+
+    return "output_guardrail"
+
+
 def build_supervisor_graph(db: Session):
     """
     Build the Supervisor graph using the request-scoped
     SQLAlchemy database session.
-
-    The session is captured by agent nodes.
-    It is not stored inside AgentState.
     """
 
     graph = StateGraph(AgentState)
 
-    # Register Supervisor nodes.
+    # Supervisor nodes.
     graph.add_node("input_guardrail", supervisor_input_node)
     graph.add_node("planning", supervisor_planning_node)
 
-    # Register Payment Verification Agent.
+    # Payment Verification Agent.
     graph.add_node(
         "payment_verification",
         lambda state: payment_verification_node(state, db),
     )
 
-    # Register Policy Research Agent.
+    # Policy Research Agent.
     graph.add_node(
         "policy_research",
         lambda state: policy_research_node(state, db),
     )
 
-    # Register final output validation.
+    # Billing Analyst Agent.
+    graph.add_node(
+        "billing_analyst",
+        lambda state: billing_analyst_node(state, db),
+    )
+
+    # Output validation.
     graph.add_node("output_guardrail", supervisor_output_node)
 
     # Initial workflow.
@@ -188,11 +207,12 @@ def build_supervisor_graph(db: Session):
         },
     )
 
-    # Supervisor planning routing.
+    # Planning routing.
     graph.add_conditional_edges(
         "planning",
         route_after_planning,
         {
+            "billing_analyst": "billing_analyst",
             "payment_verification": "payment_verification",
             "end": END,
         },
@@ -208,10 +228,23 @@ def build_supervisor_graph(db: Session):
         },
     )
 
-    # Policy Research -> Output Guardrail.
-    graph.add_edge(
+    # Policy Research -> Billing Analyst or Output Guardrail.
+    graph.add_conditional_edges(
         "policy_research",
-        "output_guardrail",
+        route_after_policy_research,
+        {
+            "billing_analyst": "billing_analyst",
+            "output_guardrail": "output_guardrail",
+        },
+    )
+
+    # Billing Analyst -> Output Guardrail.
+    graph.add_conditional_edges(
+        "billing_analyst",
+        route_after_billing_analyst,
+        {
+            "output_guardrail": "output_guardrail",
+        },
     )
 
     graph.add_edge("output_guardrail", END)
