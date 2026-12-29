@@ -205,6 +205,7 @@ def payment_verification_node(
         return {
             "agent_results": [result],
             "evidence": evidence,
+            "invoice_id": invoice.id,
             "final_response": final_response,
             "workflow_status": "completed",
             "current_agent": AGENT_NAME,

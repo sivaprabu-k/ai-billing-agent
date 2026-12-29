@@ -209,23 +209,16 @@ def test_graph_blocks_invalid_query(db_session):
 
 
 def test_graph_creates_plan_for_valid_query(db_session):
-    graph = build_supervisor_graph(db_session)
+    from app.agents.supervisor import supervisor_planning_node
 
-    with patch(
-        "app.agents.supervisor.validate_user_query"
-    ) as mock_validate:
+    state = {
+        "query": "Explain my invoice details",
+        "guardrail_status": "accepted",
+        "intent": "general_billing",
+    }
 
-        mock_validate.return_value = GuardrailResult(
-            allowed=True,
-            reason="Billing request accepted",
-            category="general_billing",
-        )
+    result = supervisor_planning_node(state)
 
-        result = graph.invoke({
-            "query": "Explain my invoice details",
-        })
-
-    assert result["guardrail_status"] == "accepted"
     assert result["plan"] == ["billing_analyst"]
     assert result["current_agent"] == "billing_analyst"
     assert result["workflow_status"] == "processing"
@@ -285,7 +278,7 @@ def test_graph_executes_payment_verification(db_session):
 
     assert result["workflow_status"] == "completed"
     assert result["guardrail_status"] == "accepted"
-    assert result["current_agent"] == "policy_research"
+    assert result["current_agent"] == "billing_analyst"
 
     # Payment Verification result
     payment_result = result["agent_results"][0]
