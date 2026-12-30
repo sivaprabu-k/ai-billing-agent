@@ -4,14 +4,16 @@
 **Project Status:** In Development  
 **Primary Development Focus:** Multi-Agent System  
 **Integration Branch:** `dev`  
-**Latest Completed Feature:** Policy Research Agent
-**Next Development Branch:** `feature/billing-analyst-agent`
+**Latest Completed Feature:** Dispute Resolution Agent
+**Current Development Branch:** `feature/dispute-resolution-agent`
 
-**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, Payment Verification Agent, and Policy Research Agent have been implemented and merged into `dev`. The Supervisor now routes billing investigations through payment verification and policy research, with output guardrail validation.
+**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, Payment Verification Agent, Policy Research Agent, and Billing Analyst Agent have been implemented and merged into `dev`. The Supervisor now routes general billing requests to the Billing Analyst and billing investigations through payment verification, policy research, and billing analysis, followed by output guardrail validation.
 
-The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified. The Policy Research Agent has also been integrated with the Supervisor using the existing hybrid RAG retrieval pipeline, including semantic and keyword retrieval, RRF fusion, and Gemini reranking.
+The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified. The Policy Research Agent uses the existing hybrid RAG retrieval pipeline, including semantic and keyword retrieval, RRF fusion, and Gemini reranking. The Billing Analyst Agent reuses existing invoice, payment, and refund data services to produce financial summaries and structured evidence. Both general billing and billing-investigation workflows now reach the Billing Analyst before output validation.
 
-The next implementation phase is the Billing Analyst Agent, which will analyze invoice, payment, refund, and policy evidence within the existing Supervisor workflow.
+The Dispute Context Agent and Dispute Resolution Agent have now been implemented on `feature/dispute-resolution-agent` and integrated into the Supervisor. The Dispute Context Agent retrieves authorized dispute information, associated invoice and payment records, and dispute history, then constructs structured evidence for downstream agents. The Dispute Resolution Agent consumes the available dispute context, payment verification, policy research, billing analysis, and shared evidence to generate structured, evidence-referenced recommendations. It supports resolution, rejection, manual review, and requests for additional information. The dispute investigation workflow uses conditional routing based on the available dispute, invoice, and payment context. These agents remain read-only; sensitive dispute status changes remain protected by backend authorization and controlled business workflows.
+
+**Latest Confirmed Backend Test Suite:** 390 passed.
 
 **Deferred:** SMTP configuration and real email delivery verification. Customer self-payment is also deferred.
 
@@ -54,7 +56,7 @@ Financial operations must remain protected by backend authorization, transaction
 | HTTP Testing | HTTPX | Installed |
 | AI Model | Gemini | Integrated |
 | AI Framework | LangChain | Available |
-| Orchestration | LangGraph 1.2.24 | Supervisor, Payment Verification Agent, and Policy Research Agent integrated |
+| Orchestration | LangGraph 1.2.24 | Supervisor, Payment Verification, Policy Research, Billing Analyst, and Dispute Resolution workflows integrated |
 | Vector Search | pgvector | Integrated |
 | Observability | Langfuse | Planned |
 | Email Notifications | Python SMTP libraries | Implemented; provider configuration deferred |
@@ -176,12 +178,12 @@ Financial operations must remain protected by backend authorization, transaction
 
 ### Initial Multi-Agent Foundation
 
-**Status:** Implemented and merged into `dev`.
+**Status:** Initial foundation and Payment Verification, Policy Research, and Billing Analyst workflows implemented and merged into `dev`. Dispute Context and Dispute Resolution workflows implemented on the current feature branch.
 
 - [x] Shared LangGraph `AgentState`.
 - [x] Typed agent results, evidence, errors, workflow status, and approval fields.
 - [x] Gemini-powered intent classifier.
-- [x] Intent categories: `general_billing`, `billing_investigation`, and `out_of_scope`.
+- [x] Intent categories: `general_billing`, `billing_investigation`, `dispute_investigation`, and `out_of_scope`.
 - [x] Input guardrails for prompt injection, credential extraction, system introspection, SQL manipulation, bulk data extraction, and PII harvesting.
 - [x] Fail-closed behavior when intent classification fails.
 - [x] Output guardrails for response structure, workflow status, and evidence structure.
@@ -200,9 +202,18 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Policy Research Agent registered and integrated into the Supervisor workflow after successful payment verification.
 - [x] Policy retrieval evidence and structured agent results added to the shared workflow state.
 - [x] Policy Research Agent and Supervisor integration tests added; full backend suite: **355 passed**.
-- [ ] Implement the Billing Analyst Agent and remaining specialized agents.
-- [ ] Complete Supervisor output and workflow completion paths.
+- [x] Implement and integrate the Billing Analyst Agent for general billing and billing-investigation workflows.
+- [x] Complete Supervisor routing and output-validation paths for the implemented agent workflows.
+- [x] Added `dispute_investigation` intent classification and Supervisor planning.
+- [x] Implemented the Dispute Context Agent with staff/customer access validation.
+- [x] Retrieved dispute, associated invoice/payment, and dispute history context as structured evidence.
+- [x] Implemented the read-only Dispute Resolution Agent with evidence-referenced recommendations.
+- [x] Added recommendation validation and manual-review fallback when invoice context is unavailable.
+- [x] Integrated dispute investigation routing and conditional agent execution into the Supervisor.
+- [x] Added Dispute Context Agent and Dispute Resolution Agent tests.
+- [x] Full backend suite after dispute agent implementation and Supervisor integration: **390 passed**.
 - [ ] Add trusted evidence provenance and ownership checks beyond structural validation.
+- [ ] Implement persistent human-in-the-loop approval workflow and remaining specialized agents.
 
 ### RAG Implementation
 
@@ -331,8 +342,13 @@ Financial operations must remain protected by backend authorization, transaction
 | Full suite after RAG reranking | 258 | 258 passed |
 | Full suite after initial Supervisor implementation | 322 | 322 passed |
 | Full suite after Policy Research Agent and Supervisor integration | 355 | 355 passed |
+| Billing Analyst Agent and Supervisor integration | 29 focused tests | Passed |
+| Full suite after Billing Analyst Agent integration | 366 | 366 passed |
+| Dispute Context Agent | 10 | 10 passed |
+| Dispute Resolution Agent | 14 | 14 passed |
+| Full suite after Dispute Resolution Agent and Supervisor integration | 390 | 390 passed |
 
-**Latest confirmed result:** The full backend suite passed with **355 tests** after Policy Research Agent implementation and Supervisor integration. This result was confirmed on the feature branch before it was merged into `dev`; rerun the suite on the latest local `dev` when beginning the next feature.
+**Latest confirmed result:** The full backend suite passed with **390 tests** after Dispute Context Agent, Dispute Resolution Agent, intent classification, and Supervisor integration on `feature/dispute-resolution-agent`.
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -347,6 +363,10 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Payment Verification Agent: cross-customer access blocked.
 - [x] Policy Research Agent retrieval, empty-result, validation, and failure-handling tests.
 - [x] Supervisor routing tests for successful payment verification, authorization blocking, and policy retrieval failure.
+- [x] Billing Analyst service and agent tests covering financial summaries, status breakdowns, customer ownership, and read-only behavior.
+- [x] Supervisor tests for general billing and full billing-investigation routing through Billing Analyst.
+- [x] Dispute Context Agent tests for access validation, dispute context retrieval, history evidence, and read-only behavior.
+- [x] Dispute Resolution Agent tests for recommendation validation, evidence references, dependency validation, and read-only behavior.
 - [ ] Expand trusted evidence provenance and tool authorization tests.
 - [ ] Dedicated customer portal automated tests.
 - [ ] RAG retrieval evaluation.
@@ -382,7 +402,8 @@ python -m pytest --cov=app --cov-report=term-missing
 - [x] Confirmed 210 passing tests after Refund Management.
 - [x] Confirmed 258 passing tests after RAG reranking.
 - [x] Confirmed 322 passing tests after initial Supervisor implementation.
-- [ ] Run the full backend suite on the latest `dev`.
+- [x] Run the full backend suite on the Billing Analyst feature branch before merging: **366 passed**.
+- [x] Run the full backend suite after Dispute Resolution Agent implementation and Supervisor integration: **390 passed**.
 - [ ] Refresh and document overall backend coverage.
 - [ ] Add dedicated customer portal automated tests.
 - [ ] Add agent workflow and tool authorization tests.
@@ -499,7 +520,7 @@ SMTP configuration and actual email verification remain on hold.
 
 ### Phase 7: Multi-Agent Development
 
-**Status:** Supervisor foundation, Payment Verification Agent, and Policy Research Agent implemented and merged into `dev`. Billing Analyst Agent is the next priority.
+**Status:** Supervisor foundation, Payment Verification Agent, Policy Research Agent, and Billing Analyst Agent implemented and merged into `dev`. Dispute Context Agent and Dispute Resolution Agent implemented on `feature/dispute-resolution-agent`, with Supervisor integration and 390 passing backend tests.
 
 **Previous Completed Milestone — Payment Verification Agent**
 - [x] Payment Verification Agent implemented.
@@ -522,15 +543,50 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Added six Policy Research Agent tests and Supervisor integration/failure-routing tests.
 - [x] Feature merged into `dev`; **355 backend tests passed** on the feature branch.
 
+**Billing Analyst Agent**
+- [x] Implemented a billing analysis service using existing invoice, payment, and refund records and net-paid calculations.
+- [x] Added payment/refund status breakdowns, gross successful payments, successful and pending refunds, net paid, and outstanding balance.
+- [x] Added staff-role validation and customer invoice-ownership validation.
+- [x] Kept analysis read-only and returned structured agent results and evidence.
+- [x] Integrated Billing Analyst into the general-billing and billing-investigation Supervisor plans.
+- [x] Added five billing analysis service tests and six Billing Analyst agent tests.
+- [x] Added Supervisor routing coverage; **29 focused tests passed** and the full backend suite passed: **366 passed**.
+- [x] Feature merged into `dev` through PR #28; merge commit `f63181f`.
+
+**Dispute Context Agent**
+- [x] Implemented dispute context retrieval using existing dispute services.
+- [x] Added staff-role and customer ownership validation.
+- [x] Retrieved associated dispute, invoice, payment, and dispute history information.
+- [x] Added payment-only dispute context resolution and invoice/payment consistency checks.
+- [x] Converted retrieved information into structured dispute, invoice, payment, and history evidence.
+- [x] Kept context retrieval read-only without changing dispute records or history.
+- [x] Added 10 Dispute Context Agent tests.
+
+**Dispute Resolution Agent**
+- [x] Implemented a read-only resolution recommendation agent using Gemini 2.5 Flash.
+- [x] Consumed dispute context, policy research, payment verification, billing analysis, and shared evidence.
+- [x] Added supported recommendations: resolve, reject, requires manual review, and request more information.
+- [x] Validated required upstream agent results and recommendation structure.
+- [x] Validated confidence values and evidence references against supplied evidence.
+- [x] Added a manual-review fallback when invoice context is unavailable.
+- [x] Kept dispute status changes and financial operations outside the LLM agent.
+- [x] Added 14 Dispute Resolution Agent tests.
+- [x] Integrated dispute investigation planning and conditional routing into the Supervisor.
+- [x] Added `dispute_investigation` intent classification.
+- [x] Full backend suite after implementation and integration: **390 passed**.
+- [ ] Strengthen evidence provenance and factual entailment validation.
+- [ ] Implement persistent human-in-the-loop approval and authorized dispute action workflows.
+
 **Planned Agents**
 
 | Agent | Responsibility | Status |
 |---|---|---|
-| Supervisor Agent | Understand requests, validate input, plan work, and coordinate agents | Initial workflow implemented |
+| Supervisor Agent | Understand requests, validate input, plan work, and coordinate agents | General billing, billing investigation, and dispute investigation workflows implemented |
 | Payment Verification Agent | Inspect payment records and verify payment-related claims | Implemented and merged |
 | Policy Research Agent | Retrieve, rerank, and provide relevant billing-policy evidence | Implemented and merged |
-| Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies | Planned |
-| Dispute Resolution Agent | Investigate disputes and recommend evidence-based resolutions | Planned |
+| Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies | Implemented and merged |
+| Dispute Context Agent | Retrieve authorized dispute, invoice, payment, and history context | Implemented |
+| Dispute Resolution Agent | Investigate disputes and recommend evidence-based resolutions | Implemented |
 | Refund Agent | Assess refund eligibility and prepare recommendations for approval | Planned |
 | Notification Agent | Prepare and trigger authorized notification workflows | Planned |
 
@@ -542,10 +598,13 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Initial Supervisor workflow and conditional routing.
 - [x] Payment Verification Agent connected to the Supervisor.
 - [x] Policy Research Agent connected after successful payment verification.
-- [x] Output guardrail validation runs after policy research.
-- [ ] Complete workflow completion and escalation paths for remaining agent plans.
-- [ ] Integrate Supervisor output validation after specialized-agent execution.
-- [ ] Complete agent input/output contracts.
+- [x] Output guardrail validation runs after Billing Analyst execution in the implemented workflows.
+- [x] Complete Supervisor routing for general billing and billing-investigation plans through Billing Analyst.
+- [x] Run output guardrail validation after the implemented specialized-agent workflows.
+- [x] Added dispute investigation planning and conditional routing.
+- [x] Added Dispute Context and Dispute Resolution nodes to the Supervisor workflow.
+- [x] Added conditional execution based on available invoice and payment context.
+- [ ] Complete remaining agent input/output contracts.
 - [ ] Add workflow completion and escalation paths.
 - [ ] Add recursion and execution limits.
 
@@ -553,8 +612,9 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Payment verification using existing payment services.
 - [x] Customer ownership enforcement for payment verification.
 - [x] Integrate policy retrieval and reranking through the Policy Research Agent.
-- [ ] Integrate billing analysis tools.
-- [ ] Integrate dispute investigation tools.
+- [x] Integrate billing analysis tools through the existing billing analysis service.
+- [x] Integrate dispute context retrieval using existing dispute services.
+- [x] Integrate dispute resolution recommendations using shared agent evidence.
 - [ ] Integrate refund assessment tools.
 - [ ] Integrate notification tools.
 - [ ] Reuse existing business services instead of duplicating financial logic.
@@ -562,18 +622,22 @@ SMTP configuration and actual email verification remain on hold.
 **Safety and Reliability**
 - [x] Authentication before agent execution.
 - [x] Customer-level ownership validation in payment verification.
+- [x] Staff-role and customer ownership validation in dispute context retrieval.
 - [x] Input and output guardrails.
+- [x] Read-only dispute context and resolution agents.
+- [x] Validate dispute resolution recommendations and evidence references.
+- [ ] Add trusted evidence provenance and factual entailment validation.
 - [ ] Enforce backend authorization for every protected tool.
 - [ ] Add retry and timeout handling.
 - [ ] Handle unavailable tools and services safely.
 - [ ] Add idempotency for operations that may be retried.
 - [ ] Prevent agents from independently executing unauthorized financial actions.
-- [ ] Add human approval for sensitive financial operations.
+- [ ] Add persistent human approval for sensitive financial operations.
 - [ ] Preserve audit history and execution context.
 
 ### Phase 8: Financial Approval and Transaction Workflows
 
-- [ ] Resolution recommendations.
+- [x] Generate evidence-based dispute resolution recommendations.
 - [ ] Human-in-the-loop approval workflow.
 - [ ] Credit approval workflow.
 - [ ] Refund execution safeguards.
@@ -629,9 +693,11 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Customer login and dashboard manually verified.
 - [x] RAG pipeline and reranking tests.
 - [x] Payment Verification Agent own-customer and cross-customer authorization manually verified.
+- [x] Dispute Context Agent and Dispute Resolution Agent tests.
+- [x] Full backend suite passed after dispute agent and Supervisor integration: **390 passed**.
 - [ ] Run the complete backend suite on the current integration branch.
 - [ ] Dedicated customer portal API tests.
-- [ ] Agent workflow testing.
+- [ ] Expand complete agent workflow testing.
 - [ ] Agent tool authorization testing.
 - [ ] RAG evaluation.
 - [ ] Frontend automated testing.
@@ -662,6 +728,7 @@ User Request → Authentication and Authorization → Guardrails → Supervisor 
 | Payment Verification Agent | Inspect payment records and verify payment-related claims |
 | Policy Research Agent | Retrieve, rerank, and cite relevant billing policies |
 | Billing Analyst Agent | Analyze invoice totals, payments, refunds, and discrepancies |
+| Dispute Context Agent | Retrieve authorized dispute, invoice, payment, and history context |
 | Dispute Resolution Agent | Investigate disputes and recommend evidence-based resolutions |
 | Refund Agent | Assess refund eligibility and prepare recommendations for approval |
 | Notification Agent | Prepare and trigger authorized notification workflows |
@@ -694,28 +761,26 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ## 7. Current Development Priorities
 
-1. Verify the local repository branch and working-tree status before starting further changes.
-2. Confirm local `dev` is synchronized with `origin/dev`.
-3. Create `feature/billing-analyst-agent` from the latest `dev`.
-4. Inspect existing invoice, payment, refund, and agent service interfaces before designing billing analysis.
-5. Define the Billing Analyst Agent input/output contract using the shared `AgentState`.
-6. Reuse existing backend business services for invoice, payment, and refund calculations.
-7. Combine verified financial data with policy evidence without duplicating business rules inside the agent.
-8. Integrate the Billing Analyst Agent into the Supervisor workflow with safe conditional routing.
-9. Test billing calculations, evidence provenance, authorization, and safe failure handling.
-10. Implement the Dispute Resolution Agent.
-11. Implement the Refund Agent with strict authorization and human approval safeguards.
-12. Integrate the Notification Agent with the existing notification service.
-13. Add retries, timeouts, execution limits, and safe failure handling.
-14. Add agent workflow and tool authorization tests.
+1. Review the Dispute Context Agent, Dispute Resolution Agent, and Supervisor integration.
+2. Verify the intended modified and untracked files on `feature/dispute-resolution-agent`.
+3. Confirm the latest full backend test result: **390 passed**.
+4. Review the `PROJECT_PROGRESS.md` changes and ensure the implementation status is accurate.
+5. Stage the Dispute Context Agent, Dispute Resolution Agent, intent classifier, Supervisor, tests, and progress documentation.
+6. Verify the staged changes and commit the completed dispute investigation workflow.
+7. Push `feature/dispute-resolution-agent` and create a pull request into `dev`.
+8. Merge the feature after review while preserving the feature branch.
+9. Strengthen evidence provenance and factual entailment validation.
+10. Implement persistent human-in-the-loop approval using LangGraph checkpoints and PostgreSQL.
+11. Add approval APIs, RBAC, audit history, and a staff review interface.
+12. Implement the Refund Agent with strict authorization and human approval safeguards.
+13. Integrate the Notification Agent with the existing notification service.
+14. Add retries, timeouts, execution limits, and safe failure handling.
 15. Integrate Langfuse and establish RAG/agent evaluation.
 16. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
-17. Add dedicated automated customer portal API tests.
-18. Complete remaining customer portal enhancements when the multi-agent workflow is stable.
-19. Implement refund notification events.
-20. Complete remaining frontend authentication and navigation verification.
-21. Implement credit management and subscription/usage tracking.
-22. Complete end-to-end testing and deployment.
+17. Add dedicated automated customer portal API tests and remaining portal enhancements.
+18. Implement refund notification events.
+19. Implement credit management and subscription/usage tracking.
+20. Complete end-to-end testing and deployment.
 
 ---
 
@@ -733,11 +798,12 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Refund Management | Completed | Completed | 36 refund tests passed; manual verification |
 | Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; automated tests deferred |
 | RAG | Hybrid retrieval and reranking implemented | — | RAG tests passed in previously confirmed suite |
-| Supervisor | Payment Verification and Policy Research routing integrated | — | 355-test full suite passed on feature branch |
-| Payment Verification Agent | Implemented and merged | — | Own-payment and cross-customer authorization manually verified |
-| Policy Research Agent | Implemented and merged | — | 6 agent tests; Supervisor integration tests; 355-test full suite passed |
-| Billing Analyst Agent | Planned | — | Planned |
-| Dispute Resolution Agent | Planned | — | Planned |
+| Supervisor | General billing, billing investigation, and dispute investigation routing integrated | — | 390-test full suite passed |
+| Payment Verification Agent | Implemented and merged | — | Own-payment and cross-customer authorization verified |
+| Policy Research Agent | Implemented and merged | — | Agent and Supervisor tests passed |
+| Billing Analyst Agent | Implemented and merged | — | 11 focused tests; included in 390-test full suite |
+| Dispute Context Agent | Implemented | — | 10 tests passed |
+| Dispute Resolution Agent | Implemented | — | 14 tests passed; included in 390-test full suite |
 | Refund Agent | Planned | — | Planned |
 | Notification Agent | Planned | — | Planned |
 | Financial Approval Workflow | Planned | — | Planned |
@@ -772,11 +838,13 @@ Agents must call existing backend services for protected billing operations. Do 
 
 The backend must authenticate and authorize every protected tool call. An agent's decision or generated response is never sufficient authorization for a financial action.
 
-Payment Verification Agent customer ownership checks have been manually verified for both authorized and unauthorized access.
+Payment Verification Agent customer ownership checks have been manually verified for both authorized and unauthorized access. Dispute Context Agent also validates staff roles and customer ownership before retrieving dispute context.
 
 **5. Use Human Approval for Sensitive Financial Actions**
 
 Agents can investigate and recommend financial actions. Actual sensitive operations must pass backend validation and the required approval workflow.
+
+The Dispute Resolution Agent currently produces recommendations only. Persistent human approval, dispute mutation, and execution of approved actions are not yet implemented.
 
 **6. Preserve Transaction Safety**
 
