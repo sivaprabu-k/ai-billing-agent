@@ -18,3 +18,5 @@ class AgentQueryRequest(BaseModel):
         default=None,
         gt=0,
     )
+
+    dispute_id: int | None = Field(default=None, gt=0)

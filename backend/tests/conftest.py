@@ -10,7 +10,8 @@ from app.db.database import get_db
 from app.main import app
 from app.models import Role, User
 from app.utils.security import hash_password
-
+from psycopg_pool import ConnectionPool
+from langgraph.checkpoint.postgres import PostgresSaver
 from app import models as _models  # noqa: F401
 
 
@@ -168,3 +169,54 @@ def authenticated_users(client, role_users):
         }
 
     return authenticated
+
+
+@pytest.fixture
+def postgres_test_checkpointer(client):
+    """
+    Use a PostgreSQL checkpointer connected exclusively
+    to the test database.
+    """
+
+    database_url = make_url(settings.DATABASE_URL).set(
+        database="ai_billing_test_db",
+        drivername="postgresql",
+    )
+
+    connection_pool = ConnectionPool(
+        conninfo=database_url.render_as_string(
+            hide_password=False
+        ),
+        min_size=1,
+        max_size=5,
+        open=False,
+        kwargs={
+            "autocommit": True,
+            "prepare_threshold": 0,
+        },
+    )
+
+    connection_pool.open(wait=True)
+
+    checkpointer = PostgresSaver(connection_pool)
+    checkpointer.setup()
+
+    # Preserve the checkpointer initialized by FastAPI lifespan.
+    previous_checkpointer = app.state.checkpointer
+    previous_pool = app.state.checkpoint_pool
+
+    app.state.checkpointer = checkpointer
+    app.state.checkpoint_pool = connection_pool
+
+    try:
+        yield checkpointer
+
+    finally:
+        # Restore the original objects before TestClient
+        # exits and its lifespan shuts down.
+        app.state.checkpointer = previous_checkpointer
+        app.state.checkpoint_pool = previous_pool
+
+        connection_pool.close()
+
+

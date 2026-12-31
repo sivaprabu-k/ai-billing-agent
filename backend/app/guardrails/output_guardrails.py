@@ -14,6 +14,7 @@ ALLOWED_EVIDENCE_SOURCES = {
     "payment",
     "refund",
     "dispute",
+    "dispute_history",
     "policy",
 }
 

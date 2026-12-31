@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 from app.agents.state import AgentResult, AgentState
 from app.rag.embedding_service import _get_client
-
+import logging
 
 AGENT_NAME = "dispute_resolution"
 MODEL_NAME = "gemini-2.5-flash"
@@ -14,6 +14,7 @@ ALLOWED_RECOMMENDATIONS = {
     "requires_manual_review",
     "request_more_information",
 }
+logger = logging.getLogger(__name__)
 
 
 def _build_failure_result(message: str) -> dict:
@@ -334,6 +335,10 @@ def dispute_resolution_node(
         }
 
     except Exception:
+        logger.exception(
+            "Dispute Resolution Agent failed during model execution "
+            "or response validation."
+        )
         # Keep internal model/provider errors out of the user response.
         return _build_failure_result(
             "Dispute analysis could not be completed. "

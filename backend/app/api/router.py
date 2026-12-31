@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     dispute,
     notification,
     agent,
+    human_approvals,
 )
 
 
@@ -25,3 +26,4 @@ api_router.include_router(refund.router)
 api_router.include_router(dispute.router)
 api_router.include_router(notification.router)
 api_router.include_router(agent.router)
+api_router.include_router(human_approvals.router)
