@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 from app.api.dependencies import (
     AuthenticatedPrincipal,
@@ -22,6 +22,7 @@ router = APIRouter(
 )
 def run_agent_query_endpoint(
     request: AgentQueryRequest,
+    http_request: Request,
     principal: AuthenticatedPrincipal = Depends(
         get_current_principal
     ),
@@ -37,6 +38,7 @@ def run_agent_query_endpoint(
         # resolved by the authentication dependency.
         result = run_agent_query(
             db=db,
+            checkpointer=http_request.app.state.checkpointer,
             query=request.query,
             principal_type=principal.principal_type,
             user_id=principal.user_id,
@@ -44,6 +46,7 @@ def run_agent_query_endpoint(
             customer_id=principal.customer_id,
             invoice_id=request.invoice_id,
             payment_id=request.payment_id,
+            dispute_id=request.dispute_id,
         )
 
         workflow_status = result.get(
@@ -69,45 +72,89 @@ def run_agent_query_endpoint(
         http_status = status.HTTP_200_OK
         success = True
 
-        # Detect plans containing agents that are not
-        # integrated into the current Supervisor graph.
-        if workflow_status == "completed" and pending_agents:
-            if agent_results:
-                workflow_status = "partial"
+        # Detect a LangGraph workflow paused for human approval.
+        interrupts = result.get("__interrupt__", [])
+
+        if interrupts:
+            interrupt_value = interrupts[0].value
+
+            if (
+                isinstance(interrupt_value, dict)
+                and interrupt_value.get("type")
+                == "human_approval_required"
+            ):
+                workflow_status = "awaiting_approval"
                 message = (
-                    "The implemented agent steps completed, "
-                    "but additional planned agents are not "
-                    "yet available."
+                    "Dispute recommendation is awaiting human approval."
                 )
-                http_status = status.HTTP_206_PARTIAL_CONTENT
-                success = False
+                http_status = status.HTTP_202_ACCEPTED
+                success = True
+
+                approval_data = {
+                    "approval_required": True,
+                    "approval_id": interrupt_value.get("approval_id"),
+                    "approval_reason": interrupt_value.get(
+                        "approval_reason"
+                    ),
+                    "recommendation": interrupt_value.get(
+                        "recommendation"
+                    ),
+                }
             else:
                 workflow_status = "failed"
                 message = (
-                    "The requested workflow requires agents "
-                    "that have not yet been implemented."
+                    "The workflow was interrupted unexpectedly."
+                )
+                http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+                success = False
+                approval_data = {
+                    "approval_required": False,
+                }
+
+        else:
+            approval_data = {
+                "approval_required": False,
+            }
+
+            # Detect plans containing agents that are not
+            # integrated into the current Supervisor graph.
+            if workflow_status == "completed" and pending_agents:
+                if agent_results:
+                    workflow_status = "partial"
+                    message = (
+                        "The implemented agent steps completed, "
+                        "but additional planned agents are not "
+                        "yet available."
+                    )
+                    http_status = status.HTTP_206_PARTIAL_CONTENT
+                    success = False
+                else:
+                    workflow_status = "failed"
+                    message = (
+                        "The requested workflow requires agents "
+                        "that have not yet been implemented."
+                    )
+                    http_status = status.HTTP_501_NOT_IMPLEMENTED
+                    success = False
+
+            elif workflow_status == "processing":
+                workflow_status = "failed"
+                message = (
+                    "The requested workflow could not be completed "
+                    "because its required agent is not implemented."
                 )
                 http_status = status.HTTP_501_NOT_IMPLEMENTED
                 success = False
 
-        elif workflow_status == "processing":
-            workflow_status = "failed"
-            message = (
-                "The requested workflow could not be completed "
-                "because its required agent is not implemented."
-            )
-            http_status = status.HTTP_501_NOT_IMPLEMENTED
-            success = False
+            elif workflow_status == "blocked":
+                message = "The agent request was blocked."
+                http_status = status.HTTP_400_BAD_REQUEST
+                success = False
 
-        elif workflow_status == "blocked":
-            message = "The agent request was blocked."
-            http_status = status.HTTP_400_BAD_REQUEST
-            success = False
-
-        elif workflow_status == "failed":
-            message = "The agent workflow failed."
-            http_status = status.HTTP_503_SERVICE_UNAVAILABLE
-            success = False
+            elif workflow_status == "failed":
+                message = "The agent workflow failed."
+                http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+                success = False
 
         response_data = {
             "request_id": result.get("request_id"),
@@ -120,6 +167,7 @@ def run_agent_query_endpoint(
             "final_response": result.get("final_response"),
             "agent_results": agent_results,
             "evidence": result.get("evidence", []),
+            **approval_data,
         }
 
         return global_response_format(

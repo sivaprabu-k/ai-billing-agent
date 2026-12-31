@@ -4,16 +4,16 @@
 **Project Status:** In Development  
 **Primary Development Focus:** Multi-Agent System  
 **Integration Branch:** `dev`  
-**Latest Completed Feature:** Dispute Resolution Agent
-**Current Development Branch:** `feature/dispute-resolution-agent`
+**Latest Completed Feature:** Human-in-the-Loop (HITL) Approval Workflow
+**Current Development Branch:** `feature/human-in-the-loop`
 
-**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, Payment Verification Agent, Policy Research Agent, and Billing Analyst Agent have been implemented and merged into `dev`. The Supervisor now routes general billing requests to the Billing Analyst and billing investigations through payment verification, policy research, and billing analysis, followed by output guardrail validation.
+**Current Development Direction:** The shared LangGraph state, Gemini-powered intent classifier, input/output guardrails, Payment Verification Agent, Policy Research Agent, and Billing Analyst Agent have been implemented and merged into `dev`. The Supervisor now routes general billing requests to the Billing Analyst, billing investigations through payment verification, policy research, and billing analysis, and dispute investigations through dispute context, policy research, billing analysis, and dispute resolution. The dispute resolution workflow now includes a persistent human-approval pause and resume path using LangGraph checkpoints and PostgreSQL.
 
 The Payment Verification Agent has been integrated with the Supervisor and existing payment services. Customer authentication, identity propagation, and customer-level payment ownership validation have been verified. The Policy Research Agent uses the existing hybrid RAG retrieval pipeline, including semantic and keyword retrieval, RRF fusion, and Gemini reranking. The Billing Analyst Agent reuses existing invoice, payment, and refund data services to produce financial summaries and structured evidence. Both general billing and billing-investigation workflows now reach the Billing Analyst before output validation.
 
-The Dispute Context Agent and Dispute Resolution Agent have now been implemented on `feature/dispute-resolution-agent` and integrated into the Supervisor. The Dispute Context Agent retrieves authorized dispute information, associated invoice and payment records, and dispute history, then constructs structured evidence for downstream agents. The Dispute Resolution Agent consumes the available dispute context, payment verification, policy research, billing analysis, and shared evidence to generate structured, evidence-referenced recommendations. It supports resolution, rejection, manual review, and requests for additional information. The dispute investigation workflow uses conditional routing based on the available dispute, invoice, and payment context. These agents remain read-only; sensitive dispute status changes remain protected by backend authorization and controlled business workflows.
+The Dispute Context Agent and Dispute Resolution Agent were implemented and integrated into the Supervisor. The Human-in-the-Loop approval workflow has now been implemented on `feature/human-in-the-loop`, including persistent approval requests, reviewer decisions, and PostgreSQL-backed LangGraph pause/resume. The Dispute Context Agent retrieves authorized dispute information, associated invoice and payment records, and dispute history, then constructs structured evidence for downstream agents. The Dispute Resolution Agent consumes the available dispute context, payment verification, policy research, billing analysis, and shared evidence to generate structured, evidence-referenced recommendations. It supports resolution, rejection, manual review, and requests for additional information. The dispute investigation workflow uses conditional routing based on the available dispute, invoice, and payment context. These agents remain read-only; sensitive dispute status changes remain protected by backend authorization and controlled business workflows.
 
-**Latest Confirmed Backend Test Suite:** 390 passed.
+**Latest Confirmed Backend Test Suite:** 395 passed.
 
 **Deferred:** SMTP configuration and real email delivery verification. Customer self-payment is also deferred.
 
@@ -56,7 +56,7 @@ Financial operations must remain protected by backend authorization, transaction
 | HTTP Testing | HTTPX | Installed |
 | AI Model | Gemini | Integrated |
 | AI Framework | LangChain | Available |
-| Orchestration | LangGraph 1.2.24 | Supervisor, Payment Verification, Policy Research, Billing Analyst, and Dispute Resolution workflows integrated |
+| Orchestration | LangGraph 1.2.24 | Supervisor, specialized agents, and persistent human-approval workflow integrated |
 | Vector Search | pgvector | Integrated |
 | Observability | Langfuse | Planned |
 | Email Notifications | Python SMTP libraries | Implemented; provider configuration deferred |
@@ -178,7 +178,7 @@ Financial operations must remain protected by backend authorization, transaction
 
 ### Initial Multi-Agent Foundation
 
-**Status:** Initial foundation and Payment Verification, Policy Research, and Billing Analyst workflows implemented and merged into `dev`. Dispute Context and Dispute Resolution workflows implemented on the current feature branch.
+**Status:** Supervisor foundation and specialized agent workflows implemented. Human-in-the-Loop approval workflow implemented on `feature/human-in-the-loop`.
 
 - [x] Shared LangGraph `AgentState`.
 - [x] Typed agent results, evidence, errors, workflow status, and approval fields.
@@ -213,7 +213,11 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Added Dispute Context Agent and Dispute Resolution Agent tests.
 - [x] Full backend suite after dispute agent implementation and Supervisor integration: **390 passed**.
 - [ ] Add trusted evidence provenance and ownership checks beyond structural validation.
-- [ ] Implement persistent human-in-the-loop approval workflow and remaining specialized agents.
+- [x] Implement persistent human-in-the-loop approval workflow using PostgreSQL-backed LangGraph checkpoints.
+- [x] Add approval request persistence, reviewer decisions, and workflow resume handling.
+- [x] Add human-approval API endpoints with role-based decision permissions.
+- [x] Add HITL unit and API integration tests: 5 passed.
+- [ ] Implement remaining specialized agents.
 
 ### RAG Implementation
 
@@ -347,8 +351,10 @@ Financial operations must remain protected by backend authorization, transaction
 | Dispute Context Agent | 10 | 10 passed |
 | Dispute Resolution Agent | 14 | 14 passed |
 | Full suite after Dispute Resolution Agent and Supervisor integration | 390 | 390 passed |
+| Human-in-the-Loop approval workflow tests | 5 | 5 passed |
+| Full suite after Human-in-the-Loop integration | 395 | 395 passed |
 
-**Latest confirmed result:** The full backend suite passed with **390 tests** after Dispute Context Agent, Dispute Resolution Agent, intent classification, and Supervisor integration on `feature/dispute-resolution-agent`.
+**Latest confirmed result:** The full backend suite passed with **395 tests** after Human-in-the-Loop approval workflow integration on `feature/human-in-the-loop`.
 
 **Important Test Scenarios**
 - [x] Authentication and token lifecycle.
@@ -368,6 +374,8 @@ Financial operations must remain protected by backend authorization, transaction
 - [x] Dispute Context Agent tests for access validation, dispute context retrieval, history evidence, and read-only behavior.
 - [x] Dispute Resolution Agent tests for recommendation validation, evidence references, dependency validation, and read-only behavior.
 - [ ] Expand trusted evidence provenance and tool authorization tests.
+- [x] Human-in-the-Loop approval pause/resume unit tests for approve, reject, and request-changes decisions.
+- [x] API integration test for approval request creation, HTTP 202 pause response, reviewer decision, and workflow resumption.
 - [ ] Dedicated customer portal automated tests.
 - [ ] RAG retrieval evaluation.
 - [ ] End-to-end billing and agent workflow tests.
@@ -404,6 +412,7 @@ python -m pytest --cov=app --cov-report=term-missing
 - [x] Confirmed 322 passing tests after initial Supervisor implementation.
 - [x] Run the full backend suite on the Billing Analyst feature branch before merging: **366 passed**.
 - [x] Run the full backend suite after Dispute Resolution Agent implementation and Supervisor integration: **390 passed**.
+- [x] Run the full backend suite after Human-in-the-Loop integration: **395 passed**.
 - [ ] Refresh and document overall backend coverage.
 - [ ] Add dedicated customer portal automated tests.
 - [ ] Add agent workflow and tool authorization tests.
@@ -520,7 +529,7 @@ SMTP configuration and actual email verification remain on hold.
 
 ### Phase 7: Multi-Agent Development
 
-**Status:** Supervisor foundation, Payment Verification Agent, Policy Research Agent, and Billing Analyst Agent implemented and merged into `dev`. Dispute Context Agent and Dispute Resolution Agent implemented on `feature/dispute-resolution-agent`, with Supervisor integration and 390 passing backend tests.
+**Status:** Supervisor and specialized agents implemented. Human-in-the-Loop approval workflow implemented on `feature/human-in-the-loop`; full backend suite: **395 passed**.
 
 **Previous Completed Milestone — Payment Verification Agent**
 - [x] Payment Verification Agent implemented.
@@ -574,8 +583,16 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Integrated dispute investigation planning and conditional routing into the Supervisor.
 - [x] Added `dispute_investigation` intent classification.
 - [x] Full backend suite after implementation and integration: **390 passed**.
+- [x] Persistent Human-in-the-Loop approval workflow integrated with the Supervisor.
+- [x] PostgreSQL-backed LangGraph checkpointing and workflow pause/resume.
+- [x] Approval decision handling for approve, reject, and request changes.
+- [x] Approval API integration test verifies request creation, HTTP 202 pause, decision persistence, and workflow resumption.
+- [x] Full backend suite after HITL integration: **395 passed**.
 - [ ] Strengthen evidence provenance and factual entailment validation.
-- [ ] Implement persistent human-in-the-loop approval and authorized dispute action workflows.
+- [x] Implement persistent human-in-the-loop approval requests and LangGraph pause/resume.
+- [x] Add approval APIs, reviewer identity, decision persistence, and role-based decision permissions.
+- [x] Verify approve, reject, and request-changes paths; verify the dispute remains unchanged after approval.
+- [ ] Implement authorized dispute action execution after approval.
 
 **Planned Agents**
 
@@ -632,13 +649,20 @@ SMTP configuration and actual email verification remain on hold.
 - [ ] Handle unavailable tools and services safely.
 - [ ] Add idempotency for operations that may be retried.
 - [ ] Prevent agents from independently executing unauthorized financial actions.
-- [ ] Add persistent human approval for sensitive financial operations.
+- [x] Add persistent human approval for dispute resolution recommendations.
+- [x] Persist reviewer identity, role, decision, comment, and decision timestamp.
+- [x] Resume the paused workflow using the persisted approval decision.
+- [ ] Add approval-gated execution for sensitive financial operations.
 - [ ] Preserve audit history and execution context.
 
 ### Phase 8: Financial Approval and Transaction Workflows
 
 - [x] Generate evidence-based dispute resolution recommendations.
-- [ ] Human-in-the-loop approval workflow.
+- [x] Persistent human-in-the-loop approval request and decision workflow.
+- [x] PostgreSQL-backed LangGraph checkpointing and workflow pause/resume.
+- [x] Approval API with Admin/Billing Staff decision permissions.
+- [x] Unit and API integration coverage: 5 tests passed.
+- [ ] Approval-gated execution of dispute mutations and other financial actions.
 - [ ] Credit approval workflow.
 - [ ] Refund execution safeguards.
 - [ ] Credit transaction management.
@@ -695,7 +719,8 @@ SMTP configuration and actual email verification remain on hold.
 - [x] Payment Verification Agent own-customer and cross-customer authorization manually verified.
 - [x] Dispute Context Agent and Dispute Resolution Agent tests.
 - [x] Full backend suite passed after dispute agent and Supervisor integration: **390 passed**.
-- [ ] Run the complete backend suite on the current integration branch.
+- [x] Human-in-the-Loop approval workflow unit and API integration tests: **5 passed**.
+- [x] Full backend suite passed after HITL integration on `feature/human-in-the-loop`: **395 passed**.
 - [ ] Dedicated customer portal API tests.
 - [ ] Expand complete agent workflow testing.
 - [ ] Agent tool authorization testing.
@@ -761,26 +786,25 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 
 ## 7. Current Development Priorities
 
-1. Review the Dispute Context Agent, Dispute Resolution Agent, and Supervisor integration.
-2. Verify the intended modified and untracked files on `feature/dispute-resolution-agent`.
-3. Confirm the latest full backend test result: **390 passed**.
+1. Review the Human-in-the-Loop implementation and its integration with the Supervisor.
+2. Verify modified and untracked files on `feature/human-in-the-loop`.
+3. Confirm the latest full backend test result: **395 passed**.
 4. Review the `PROJECT_PROGRESS.md` changes and ensure the implementation status is accurate.
-5. Stage the Dispute Context Agent, Dispute Resolution Agent, intent classifier, Supervisor, tests, and progress documentation.
-6. Verify the staged changes and commit the completed dispute investigation workflow.
-7. Push `feature/dispute-resolution-agent` and create a pull request into `dev`.
+5. Review migration, dependency, checkpointer, approval service, API, and test changes.
+6. Verify staged changes and commit the completed Human-in-the-Loop workflow.
+7. Push `feature/human-in-the-loop` and create a pull request into `dev`.
 8. Merge the feature after review while preserving the feature branch.
 9. Strengthen evidence provenance and factual entailment validation.
-10. Implement persistent human-in-the-loop approval using LangGraph checkpoints and PostgreSQL.
-11. Add approval APIs, RBAC, audit history, and a staff review interface.
-12. Implement the Refund Agent with strict authorization and human approval safeguards.
-13. Integrate the Notification Agent with the existing notification service.
-14. Add retries, timeouts, execution limits, and safe failure handling.
-15. Integrate Langfuse and establish RAG/agent evaluation.
-16. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
-17. Add dedicated automated customer portal API tests and remaining portal enhancements.
-18. Implement refund notification events.
-19. Implement credit management and subscription/usage tracking.
-20. Complete end-to-end testing and deployment.
+10. Implement approval-gated authorized dispute actions; approval currently does not mutate dispute records.
+11. Implement the Refund Agent with strict authorization and human approval safeguards.
+12. Integrate the Notification Agent with the existing notification service.
+13. Add retries, timeouts, execution limits, and safe failure handling.
+14. Integrate Langfuse and establish RAG/agent evaluation.
+15. Keep SMTP configuration and real email delivery verification on hold until explicitly resumed.
+16. Add dedicated automated customer portal API tests and remaining portal enhancements.
+17. Implement refund notification events.
+18. Implement credit management and subscription/usage tracking.
+19. Complete end-to-end testing and deployment.
 
 ---
 
@@ -798,15 +822,15 @@ Separate Customer Portal + Customer-Level Authorization + Shared Backend APIs
 | Refund Management | Completed | Completed | 36 refund tests passed; manual verification |
 | Customer Portal | Core APIs implemented | Login and dashboard implemented | Manual verification; automated tests deferred |
 | RAG | Hybrid retrieval and reranking implemented | — | RAG tests passed in previously confirmed suite |
-| Supervisor | General billing, billing investigation, and dispute investigation routing integrated | — | 390-test full suite passed |
+| Supervisor | General billing, billing investigation, and dispute investigation routing integrated | — | 395-test full suite passed |
 | Payment Verification Agent | Implemented and merged | — | Own-payment and cross-customer authorization verified |
 | Policy Research Agent | Implemented and merged | — | Agent and Supervisor tests passed |
-| Billing Analyst Agent | Implemented and merged | — | 11 focused tests; included in 390-test full suite |
-| Dispute Context Agent | Implemented | — | 10 tests passed |
-| Dispute Resolution Agent | Implemented | — | 14 tests passed; included in 390-test full suite |
+| Billing Analyst Agent | Implemented and merged | — | 11 focused tests; included in 395-test full suite |
+| Dispute Context Agent | Implemented | — | 10 tests passed; included in 395-test full suite |
+| Dispute Resolution Agent | Implemented | — | 14 tests passed; included in 395-test full suite |
 | Refund Agent | Planned | — | Planned |
 | Notification Agent | Planned | — | Planned |
-| Financial Approval Workflow | Planned | — | Planned |
+| Financial Approval Workflow | Persistent HITL request/decision and resume implemented; authorized action execution pending | — | 5 HITL tests passed; included in 395-test full suite |
 | Observability | Planned | — | Planned |
 | Credit Management | Planned | Planned | Planned |
 | Subscription Management | Planned | Planned | Planned |
@@ -844,7 +868,7 @@ Payment Verification Agent customer ownership checks have been manually verified
 
 Agents can investigate and recommend financial actions. Actual sensitive operations must pass backend validation and the required approval workflow.
 
-The Dispute Resolution Agent currently produces recommendations only. Persistent human approval, dispute mutation, and execution of approved actions are not yet implemented.
+The Dispute Resolution Agent produces recommendations, and persistent human approval is implemented. The workflow pauses for a reviewer decision and resumes after the decision is persisted. Approval does not automatically mutate the dispute or execute a financial action; authorized post-approval action handling remains future work.
 
 **6. Preserve Transaction Safety**
 

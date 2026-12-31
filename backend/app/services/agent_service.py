@@ -2,10 +2,12 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 from app.agents.supervisor import build_supervisor_graph
 from app.agents.state import AgentState
+from langgraph.types import Command
 
 
 def run_agent_query(
     db: Session,
+    checkpointer,
     query: str,
     principal_type: str,
     user_id: int | None = None,
@@ -13,6 +15,7 @@ def run_agent_query(
     customer_id: int | None = None,
     invoice_id: int | None = None,
     payment_id: int | None = None,
+    dispute_id: int | None = None,
 ) -> dict:
     """
     Execute the Supervisor workflow for an authenticated user.
@@ -21,9 +24,10 @@ def run_agent_query(
     application layer, never by the LLM or request body.
     """
 
-    # Construct initial workflow state.
+    request_id = str(uuid4())
+
     initial_state: AgentState = {
-        "request_id": str(uuid4()),
+        "request_id": request_id,
         "principal_type": principal_type,
         "query": query,
         "agent_results": [],
@@ -33,7 +37,6 @@ def run_agent_query(
         "workflow_status": "processing",
     }
 
-    # Include applicable authenticated identity.
     if user_id is not None:
         initial_state["user_id"] = user_id
 
@@ -43,16 +46,62 @@ def run_agent_query(
     if customer_id is not None:
         initial_state["customer_id"] = customer_id
 
-    # Include optional billing identifiers.
     if invoice_id is not None:
         initial_state["invoice_id"] = invoice_id
 
     if payment_id is not None:
         initial_state["payment_id"] = payment_id
 
-    # Build and execute the Supervisor graph.
-    graph = build_supervisor_graph(db)
+    if dispute_id is not None:
+        initial_state["dispute_id"] = dispute_id
 
-    result = graph.invoke(initial_state)
+    graph = build_supervisor_graph(
+        db=db,
+        checkpointer=checkpointer,
+    )
+
+    config = {
+        "configurable": {
+            "thread_id": request_id,
+        }
+    }
+
+    result = graph.invoke(
+        initial_state,
+        config=config,
+    )
+
+    return result
+
+def resume_agent_workflow(
+    db: Session,
+    checkpointer,
+    thread_id: str,
+    approval_id: int,
+) -> dict:
+    """
+    Resume a paused Supervisor workflow after a human
+    reviewer has submitted an approval decision.
+    """
+
+    graph = build_supervisor_graph(
+        db=db,
+        checkpointer=checkpointer,
+    )
+
+    config = {
+        "configurable": {
+            "thread_id": thread_id,
+        }
+    }
+
+    result = graph.invoke(
+        Command(
+            resume={
+                "approval_id": approval_id,
+            }
+        ),
+        config=config,
+    )
 
     return result

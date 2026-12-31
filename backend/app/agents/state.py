@@ -1,3 +1,4 @@
+
 from typing import Annotated, TypedDict
 from operator import add
 
@@ -46,11 +47,19 @@ class AgentState(TypedDict, total=False):
     agent_results: Annotated[list[AgentResult], add]
     evidence: Annotated[list[Evidence], add]
 
-    # Guardrail and approval information
+    # Guardrail information
     guardrail_status: str
     guardrail_reason: str | None
+
+    # Human-in-the-Loop approval information
     requires_approval: bool
+    approval_id: int | None
     approval_status: str
+    approval_required_reason: str | None
+    approval_decision: str | None
+    approval_comment: str | None
+    approval_reviewer_id: int | None
+    approval_reviewer_role: str | None
 
     # Workflow execution
     retry_count: int
